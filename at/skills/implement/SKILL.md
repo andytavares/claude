@@ -7,7 +7,7 @@ model: inherit
 ---
 Work: $ARGUMENTS
 
-If the arguments contain `--ship`, remove it and remember it, then read the rest as below. With `--ship`, the work ends with a handoff to a watch, through the ship capability in `rules/environment.md`.
+`--ship` in the arguments: follow "Ship mode" in `rules/environment.md`.
 
 If the argument is a path, read it; it is the brief or spec. If it is a published spec URL, read it as `rules/environment.md` says; it is the spec. If it looks like a ticket key, read the ticket through the tracker capability, including comments and linked issues. Otherwise it is the ask, and a size-S brief in your head is enough.
 
@@ -50,5 +50,3 @@ When a unit's checks pass, commit it on the feature branch in the repo's convent
 Commit anything Prove changed, then open a draft PR through the code host (`rules/environment.md`). The body uses the PR format in `rules/writing.md`.
 
 Finish with the PR URL. Then the short report CLAUDE.md asks for: what was done, what was skipped, what differs from the plan.
-
-With `--ship`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/ship_preflight.py"` after the draft PR is open. If it exits 0, end the report with this line and nothing after it: Type /steward to start the watch. If it exits 1, add one line to the report with what it printed, and finish as without the flag.

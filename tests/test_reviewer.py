@@ -171,11 +171,9 @@ def test_a_watch_turn_goes_through_without_a_review(tmp_path):
     repo = make_repo(tmp_path)
     commit_file(repo, "app.py", "x = 1\n")
     path = transcript(tmp_path, ("Edit", {"file_path": str(repo / "app.py")}))
+    tend = {"message": {"role": "user", "content": "/steward --tend"}}
     with open(path, "a") as handle:
-        handle.write(
-            "\n"
-            + json.dumps({"message": {"role": "user", "content": "/steward --tend"}})
-        )
+        handle.write("\n" + json.dumps(tend))
     env = fake_claude(tmp_path, verdict(False, "remove the helper"))
     assert run_hook(repo, stop(path), env) is None
     assert not (tmp_path / "claude-args").exists()

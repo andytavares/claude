@@ -124,12 +124,7 @@ def watch_blockers():
     return [line for line in found if line]
 
 
-def main():
-    found = watch_blockers()
-    for line in found:
-        print(line)
-    return 1 if found else 0
-
-
 if __name__ == "__main__":
-    sys.exit(main())
+    blockers = watch_blockers()
+    print("\n".join(blockers), end="\n" if blockers else "")
+    sys.exit(1 if blockers else 0)

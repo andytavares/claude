@@ -246,22 +246,19 @@ def with_reply(path, prompt, reply):
     return path
 
 
-def test_lets_the_ship_mode_hand_off_through_while_checks_run(tmp_path):
-    env = fake_gh(tmp_path, [{"name": "Unit", "bucket": "pending"}])
-    path = with_reply(
-        transcript(tmp_path, *CREATED),
-        "/at:implement --ship brief.md",
-        f"Draft PR: {PR}\n\nType /steward to start the watch.",
-    )
-    assert run_hook(path, env) is None
+HAND_OFF_REPLY = f"Draft PR: {PR}\n\nType /steward to start the watch."
 
 
-def test_still_blocks_when_the_reply_does_not_end_with_the_hand_off(tmp_path):
+@pytest.mark.parametrize(
+    "reply, blocked", [(HAND_OFF_REPLY, False), (f"Draft PR: {PR}", True)]
+)
+def test_only_the_ship_mode_hand_off_lets_running_checks_through(
+    tmp_path, reply, blocked
+):
     env = fake_gh(tmp_path, [{"name": "Unit", "bucket": "pending"}])
-    path = with_reply(
-        transcript(tmp_path, *CREATED), "/at:implement brief.md", f"PR: {PR}"
-    )
-    assert run_hook(path, env)["decision"] == "block"
+    path = with_reply(transcript(tmp_path, *CREATED), "/at:implement --ship x", reply)
+    answer = run_hook(path, env)
+    assert (answer is not None and answer["decision"] == "block") == blocked
 
 
 def test_lets_a_watch_turn_through_while_checks_run(tmp_path):

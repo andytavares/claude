@@ -15,6 +15,12 @@ Use what the user's environment has. Never assume that a tool, plugin, skill or 
 | Code search | The `LSP` tool when it is active, then an index the repo has (such as `.codegraph/` with `codegraph explore`) | `git grep -n -w` on the name and on a key literal. |
 | Run and capture the app | The `run` skill and a connected browser tool (such as Playwright) | Start it as the repo's docs say. If you cannot capture it, write "not captured" and why. |
 
+## Ship mode
+
+A skill that opens a PR takes `--ship`. Remove it from the arguments before you read them. After the draft PR is open, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/ship_preflight.py"`.
+- Exit 0: end the report with this line and nothing after it: Type /steward to start the watch.
+- Exit 1: add one line to the report with what it printed, and finish as without `--ship`.
+
 ## Terms
 
 - **PR**: a pull request or merge request on the code host.
