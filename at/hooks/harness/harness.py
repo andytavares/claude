@@ -20,6 +20,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
@@ -110,29 +111,80 @@ def copies(call, settings, path):
     base = base_ref(settings)
     if not base:
         return warn(f"copies not measured: no base branch. Set base in {path}")
-    found = npx(
+    report = Path(tempfile.mkdtemp(prefix="harness-jscpd-"))
+    try:
+        found = run_jscpd(base, settings, report)
+        if found.returncode != 0 or not (report / "jscpd-report.json").is_file():
+            return warn(
+                f"copies not measured: jscpd failed: {found.stderr.strip()[:200]}"
+            )
+        clones = json.loads((report / "jscpd-report.json").read_text())["duplicates"]
+    finally:
+        shutil.rmtree(report, ignore_errors=True)
+    stale = untracked_before(session_start(call))
+    added = [
+        clone for clone in clones if clone.get("isNew") and not in_files(clone, stale)
+    ]
+    if added:
+        block(
+            "This branch adds copied code. Reuse or extract one version:\n"
+            + "\n".join(map(clone_line, added))
+        )
+
+
+def run_jscpd(base, settings, report):
+    return npx(
         "-y",
         JSCPD,
         ".",
         "--baseline-from-ref",
         base,
-        "--fail-on-new-clones",
         "-r",
-        "ai",
-        "--no-tips",
+        "json",
+        "-o",
+        report,
+        "--silent",
         "--min-tokens",
         settings.get("min_tokens", 30),
         "--min-lines",
         settings.get("min_lines", 4),
     )
-    if found.returncode == 0:
+
+
+def session_start(call):
+    """The time of the session's first transcript entry, or None when there is no transcript."""
+    try:
+        with open(call.get("transcript_path") or "", encoding="utf-8") as transcript:
+            for line in transcript:
+                stamp = json.loads(line).get("timestamp")
+                if stamp:
+                    return datetime.fromisoformat(
+                        stamp.replace("Z", "+00:00")
+                    ).timestamp()
+    except (OSError, ValueError):
         return None
-    if "new clones" not in found.stdout + found.stderr:
-        return warn(f"copies not measured: jscpd failed: {found.stderr.strip()[:200]}")
-    block(
-        "This branch adds copied code. Reuse or extract one version:\n"
-        + re.sub(r"\x1b\[[0-9;]*m", "", found.stdout)
-    )
+    return None
+
+
+def untracked_before(start):
+    """Untracked files last written before the session started: this session did not add them."""
+    if start is None:
+        return set()
+    found = sh(["git", "ls-files", "--others", "--exclude-standard"]).stdout.split("\n")
+    return {
+        name
+        for name in found
+        if name and Path(name).is_file() and Path(name).stat().st_mtime < start
+    }
+
+
+def in_files(clone, names):
+    return clone["firstFile"]["name"] in names or clone["secondFile"]["name"] in names
+
+
+def clone_line(clone):
+    first, second = clone["firstFile"], clone["secondFile"]
+    return f"{first['name']}:{first['start']}-{first['end']} ~ {second['name']}:{second['start']}-{second['end']}"
 
 
 def added_line_numbers(base, path):
@@ -339,7 +391,9 @@ def prose_in(value, minimum):
     return [
         piece
         for piece in pieces
-        if len(re.findall(r"[^\W\d_]{2,}", piece)) >= minimum and not is_code(piece)
+        if len(re.findall(r"[^\W\d_]{2,}", piece)) >= minimum
+        and not is_code(piece)
+        and re.search(r"\s", piece.strip())
     ]
 
 
@@ -368,7 +422,11 @@ def prose(call, settings, path):
             )
         if found.stdout.strip():
             lines = found.stdout.replace("stdin.md:", "line ")
-            block("Rewrite this text. It fails the plain-prose check:\n" + lines)
+            block(
+                "Rewrite this text. It fails the plain-prose check:\n"
+                + lines
+                + "\nThe check is correct when the text is prose. If it is not prose, reproduce the hook on this input and fix the hook."
+            )
 
 
 CHECKS = {"rules": rules, "copies": copies, "can-fail": can_fail, "prose": prose}

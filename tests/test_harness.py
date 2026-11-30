@@ -125,6 +125,12 @@ def test_prose_in_ignores_a_shell_command_it_cannot_parse():
     assert harness.prose_in({"command": "echo 'unclosed " + WORDY}, 25) == []
 
 
+def test_prose_in_ignores_one_long_path_in_a_shell_command():
+    path = "/Users/first.last/.claude/projects/-Users-first-last-Work-Repos-infrastructure-deployment/78e4f0ec-8de3-4d31-9807-a6025d1bab04/tool-results/hook-508854f0-0f01-4088-ae1e-8bda9d78157a-Stop-7320907ad34e9b5b01921951eee236d2-blockingError.txt"
+    command = f"f={path}; tail -5 $f"
+    assert harness.prose_in({"command": command}, 25) == []
+
+
 def test_prose_in_checks_the_whole_text_of_a_prompt():
     assert harness.prose_in({"prompt": WORDY}, 25) == [WORDY]
 
@@ -248,6 +254,48 @@ def test_copies_reports_not_measured_without_npx(tmp_path):
         "copies not measured: jscpd failed: not found: npx"
         in json.loads(done.stdout)["systemMessage"]
     )
+
+
+CLONE = "def one():\n    total = 0\n    for item in range(10):\n        total += item * 2\n        print(total, item)\n    return total\n"
+
+
+def transcript(tmp_path, stamp):
+    path = tmp_path / "session.jsonl"
+    path.write_text(json.dumps({"type": "user", "timestamp": stamp}) + "\n")
+    return str(path)
+
+
+def test_copies_ignores_an_untracked_file_from_before_the_session(tmp_path):
+    repo = make_repo(tmp_path)
+    old = repo / "plan-out.log"
+    old.write_text(CLONE + CLONE)
+    os.utime(old, (1_000_000_000, 1_000_000_000))
+    call = {
+        "hook_event_name": "Stop",
+        "transcript_path": transcript(tmp_path, "2026-11-30T13:17:09.581Z"),
+    }
+    done = run("copies", repo, call)
+    assert done.returncode == 0, done.stderr
+
+
+def test_copies_reports_only_the_clone_the_session_adds(tmp_path):
+    repo = make_repo(tmp_path)
+    git(repo, "checkout", "-q", "trunk")
+    (repo / "first.py").write_text(CLONE)
+    (repo / "second.py").write_text(CLONE)
+    git(repo, "add", "-A")
+    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "old clone")
+    git(repo, "push", "-q", "upstream", "trunk")
+    git(repo, "checkout", "-q", "-b", "work")
+    (repo / "third.py").write_text(CLONE)
+    call = {
+        "hook_event_name": "Stop",
+        "transcript_path": transcript(tmp_path, "2020-01-01T00:00:00Z"),
+    }
+    done = run("copies", repo, call)
+    assert done.returncode == 2
+    assert "third.py" in done.stderr
+    assert "first.py:1-6 ~ second.py:1-6" not in done.stderr
 
 
 def test_can_fail_copies_ignored_files_the_tests_need(tmp_path):
