@@ -2,10 +2,12 @@
 name: implement
 description: Implement a brief or spec. Plans and orchestrates, delegates the building to `at:worker` subagents, ends in a PR.
 disable-model-invocation: true
-argument-hint: "[briefs/<id>.md | spec path | spec URL | ticket key | quick ask]"
+argument-hint: "[--ship] [briefs/<id>.md | spec path | spec URL | ticket key | quick ask]"
 model: inherit
 ---
 Work: $ARGUMENTS
+
+`--ship` in the arguments: follow "Ship mode" in `rules/environment.md`.
 
 If the argument is a path, read it; it is the brief or spec. If it is a published spec URL, read it as `rules/environment.md` says; it is the spec. If it looks like a ticket key, read the ticket through the tracker capability, including comments and linked issues. Otherwise it is the ask, and a size-S brief in your head is enough.
 

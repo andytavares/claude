@@ -15,18 +15,12 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
-from transcript import blocks_of
+from transcript import blocks_of, handed_off, text_of, watch_turn
 
 PR_URL = re.compile(r"https://([\w.-]+(?::\d+)?)/([\w.-]+/[\w.-]+)/pull/\d+")
 ASK_EVERY_SECONDS = 24 * 3600
 GITHUB_APPS = {"github-actions", "github-advanced-security"}
 NOT_GREEN = {"pending": "running", "fail": "failed", "cancel": "failed"}
-
-
-def text_of(content):
-    if isinstance(content, str):
-        return content
-    return " ".join(part.get("text", "") for part in content if isinstance(part, dict))
 
 
 def opened_prs(path):
@@ -132,11 +126,15 @@ def main():
     # The second stop in a row goes through: Claude has been told, and a block cannot loop.
     if hook.get("stop_hook_active"):
         return
+    # A /steward watch tends the checks; a ship-mode skill hands them to it.
+    path = hook.get("transcript_path") or ""
+    if watch_turn(path) or handed_off(path):
+        return
     # Without gh the checks cannot be read, so the hook has nothing to enforce.
     if shutil.which("gh") is None:
         return
     found, no_ci = [], []
-    for pr in opened_prs(hook["transcript_path"]):
+    for pr in opened_prs(path):
         lines = problems(pr)
         if lines is None:
             no_ci.append("/".join(PR_URL.match(pr).groups()))

@@ -9,10 +9,17 @@ Use what the user's environment has. Never assume that a tool, plugin, skill or 
 | Code host | The host's CLI on PATH: `gh` (GitHub), `glab` (GitLab), or another | Push the branch. Print the URL that `git push` returns, and ask the user to open the PR. |
 | CI | The CI's CLI on PATH (such as `bk`), or the code host CLI (`gh pr checks`, `gh run view --log-failed`) | Ask the user for the log of the first failing job. |
 | Docs source | A connected documentation tool (MCP), such as Context7 | WebFetch or WebSearch of the official docs. |
+| Ship | The `/steward` command of Claude Code. Only the user can type it, so the skill ends with the line that asks for it. | Finish as without `--ship`, and say why in one line. |
 | Publish | The `Artifact` tool. Load the artifact design skill first when the skill list has one. | Write a Markdown file to the glossary directory (the `glossary` skill). Print its path. |
 | Read a published spec | The `Artifact` tool, `read` action | Ask the user to paste the spec or give a file path. |
 | Code search | The `LSP` tool when it is active, then an index the repo has (such as `.codegraph/` with `codegraph explore`) | `git grep -n -w` on the name and on a key literal. |
 | Run and capture the app | The `run` skill and a connected browser tool (such as Playwright) | Start it as the repo's docs say. If you cannot capture it, write "not captured" and why. |
+
+## Ship mode
+
+A skill that opens a PR takes `--ship`. Remove it from the arguments before you read them. After the draft PR is open, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/ship_preflight.py"`.
+- Exit 0: end the report with this line and nothing after it: Type /steward to start the watch.
+- Exit 1: add one line to the report with what it printed, and finish as without `--ship`.
 
 ## Terms
 

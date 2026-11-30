@@ -1,11 +1,13 @@
 ---
 name: cone-of-shame
 description: Audit your previous response, or the text given, against the rules. Redo the work that broke them, then fix the cause in the Claude config so the same class of mistake cannot repeat.
-argument-hint: "[what went wrong | text]  (default: your previous response)"
+argument-hint: "[--ship] [what went wrong | text]  (default: your previous response)"
 disable-model-invocation: true
 model: inherit
 ---
 Input: $ARGUMENTS
+
+`--ship` in the arguments: follow "Ship mode" in `rules/environment.md`.
 
 The user says your output was bad. Open the reply with one blunt line that names the failure. No apology, no excuse, no request for permission. Then find the mistakes, redo the work, and remove their cause.
 

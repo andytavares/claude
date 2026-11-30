@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 from git import git
-from transcript import blocks_of
+from transcript import blocks_of, watch_turn
 
 DEFAULT_BRANCH = Path(__file__).resolve().parents[2] / "scripts/default-branch.sh"
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -83,6 +83,8 @@ def main():
     # The second stop in a row goes through: Claude has been told, and a block cannot loop.
     top = git(Path.cwd(), "rev-parse", "--show-toplevel")
     if hook.get("stop_hook_active") or top is None:
+        return
+    if watch_turn(hook.get("transcript_path") or ""):
         return
     root = Path(top.strip()).resolve()
     files = edited_files(hook["transcript_path"], root)

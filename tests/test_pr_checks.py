@@ -227,3 +227,43 @@ def test_keeps_waiting_when_gh_api_cannot_read_the_repo(tmp_path):
     (tmp_path / "answer-2.json").write_text('{"message": "Not Found"}')
     answer = run_hook(transcript(tmp_path, *CREATED), env)
     assert "could not read" in answer["reason"]
+
+
+def with_reply(path, prompt, reply):
+    """Add a typed prompt and Claude's last reply to a transcript."""
+    lines = [
+        {"type": "user", "message": {"role": "user", "content": prompt}},
+        {
+            "type": "assistant",
+            "message": {
+                "role": "assistant",
+                "content": [{"type": "text", "text": reply}],
+            },
+        },
+    ]
+    with open(path, "a") as handle:
+        handle.write("\n" + "\n".join(json.dumps(line) for line in lines))
+    return path
+
+
+HAND_OFF_REPLY = f"Draft PR: {PR}\n\nType /steward to start the watch."
+
+
+@pytest.mark.parametrize(
+    "reply, blocked", [(HAND_OFF_REPLY, False), (f"Draft PR: {PR}", True)]
+)
+def test_only_the_ship_mode_hand_off_lets_running_checks_through(
+    tmp_path, reply, blocked
+):
+    env = fake_gh(tmp_path, [{"name": "Unit", "bucket": "pending"}])
+    path = with_reply(transcript(tmp_path, *CREATED), "/at:implement --ship x", reply)
+    answer = run_hook(path, env)
+    assert (answer is not None and answer["decision"] == "block") == blocked
+
+
+def test_lets_a_watch_turn_through_while_checks_run(tmp_path):
+    env = fake_gh(tmp_path, [{"name": "Unit", "bucket": "fail"}])
+    path = with_reply(
+        transcript(tmp_path, *CREATED), "/steward --tend", "Pushed a fix."
+    )
+    assert run_hook(path, env) is None
