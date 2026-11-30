@@ -26,6 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 import tomllib
 from hunks import changed_lines
+from transcript import watch_turn
 
 PLUGIN = Path(__file__).resolve().parents[2]
 STYLE = Path(__file__).with_name("vale.ini")
@@ -435,6 +436,11 @@ CHECKS = {"rules": rules, "copies": copies, "can-fail": can_fail, "prose": prose
 def main():
     call = json.load(sys.stdin)
     if call.get("stop_hook_active"):
+        return
+    # A /steward watch turn pushes fixes on its own; the session's gates already ran.
+    if call.get("hook_event_name") == "Stop" and watch_turn(
+        call.get("transcript_path") or ""
+    ):
         return
     if sh(["git", "rev-parse", "--is-inside-work-tree"]).returncode != 0:
         return print(

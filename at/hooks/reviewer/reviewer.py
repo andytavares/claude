@@ -12,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 from git import git
-from transcript import blocks_of
+from transcript import blocks_of, watch_turn
 
 DEFAULT_BRANCH = Path(__file__).resolve().parents[2] / "scripts/default-branch.sh"
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -33,7 +33,11 @@ def edited_files(transcript_path, root):
     for block in blocks_of(transcript_path):
         args = block.get("input") or {}
         target = args.get("file_path") or args.get("notebook_path")
-        if block.get("type") != "tool_use" or block.get("name") not in EDIT_TOOLS or not target:
+        if (
+            block.get("type") != "tool_use"
+            or block.get("name") not in EDIT_TOOLS
+            or not target
+        ):
             continue
         path = (root / target).resolve()
         if path.is_relative_to(root) and path.is_file():
@@ -45,7 +49,11 @@ def edited_files(transcript_path, root):
 def base_revision(root):
     """The merge-base with the remote default branch, or HEAD when the repo has no remote."""
     picked = subprocess.run(
-        ["bash", str(DEFAULT_BRANCH)], cwd=root, capture_output=True, text=True, check=False
+        ["bash", str(DEFAULT_BRANCH)],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if picked.returncode != 0:
         return "HEAD"
@@ -53,8 +61,16 @@ def base_revision(root):
 
 
 def diff_of(files, root):
-    tracked = [name for name in files if git(root, "ls-files", "--error-unmatch", name) is not None]
-    text = (git(root, "diff", base_revision(root), "--", *tracked) or "") if tracked else ""
+    tracked = [
+        name
+        for name in files
+        if git(root, "ls-files", "--error-unmatch", name) is not None
+    ]
+    text = (
+        (git(root, "diff", base_revision(root), "--", *tracked) or "")
+        if tracked
+        else ""
+    )
     for name in files:
         if name not in tracked:
             text += f"\nnew file {name}\n{(root / name).read_text(errors='replace')}"
@@ -64,17 +80,36 @@ def diff_of(files, root):
 def review(diff):
     """The reviewer's verdict, or a reason the review could not run."""
     command = [
-        "claude", "-p", PROMPT, "--output-format", "json", "--json-schema", json.dumps(VERDICT),
-        "--tools", "", "--settings", json.dumps({"disableAllHooks": True}), "--no-session-persistence",
+        "claude",
+        "-p",
+        PROMPT,
+        "--output-format",
+        "json",
+        "--json-schema",
+        json.dumps(VERDICT),
+        "--tools",
+        "",
+        "--settings",
+        json.dumps({"disableAllHooks": True}),
+        "--no-session-persistence",
     ]
     try:
-        done = subprocess.run(command, input=diff, capture_output=True, text=True, check=False, timeout=280)
+        done = subprocess.run(
+            command,
+            input=diff,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=280,
+        )
         answer = json.loads(done.stdout)
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as error:
         return None, str(error) or type(error).__name__
     verdict = answer.get("structured_output") if isinstance(answer, dict) else None
     if not verdict:
-        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[:200]
+        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[
+            :200
+        ]
     return verdict, None
 
 
@@ -83,6 +118,8 @@ def main():
     # The second stop in a row goes through: Claude has been told, and a block cannot loop.
     top = git(Path.cwd(), "rev-parse", "--show-toplevel")
     if hook.get("stop_hook_active") or top is None:
+        return
+    if watch_turn(hook.get("transcript_path") or ""):
         return
     root = Path(top.strip()).resolve()
     files = edited_files(hook["transcript_path"], root)

@@ -101,6 +101,33 @@ test_install() {
   assert_contains "$WORK/out.txt" '/reload-plugins'
 }
 
+# A PATH whose gh is too old, so the ship preflight fails; install must still pass.
+test_install_reports_ship_mode_off_and_still_succeeds() {
+  seed_home
+  local bin="$WORK/old-gh" status=0
+  mkdir -p "$bin"
+  printf '#!/bin/sh\necho "gh version 2.40.0 (2023-12-01)"\n' > "$bin/gh"
+  chmod +x "$bin/gh"
+  HOME="$H" PATH="$bin:$PATH" bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1 || status=$?
+  assert_eq "$status" 0 "install exit status when ship mode is off"
+  assert_contains "$WORK/out.txt" "ship mode: off"
+  assert_contains "$WORK/out.txt" "gh 2.40.0 is older than 2.63"
+  assert_contains "$WORK/out.txt" "docs/ship-setup.md"
+  assert_plugin_installed
+}
+
+test_install_reports_ship_mode_ready() {
+  seed_home
+  local bin="$WORK/ready" tool
+  mkdir -p "$bin"
+  printf '#!/bin/sh\necho "2.1.332 (Claude Code)"\n' > "$bin/claude"
+  # shellcheck disable=SC2016 # $1 is for the fake gh script, not this shell
+  printf '#!/bin/sh\n[ "$1" = auth ] && exit 0\necho "gh version 2.102.1 (2026-10-20)"\n' > "$bin/gh"
+  for tool in claude gh; do chmod +x "$bin/$tool"; done
+  HOME="$H" PATH="$bin:$PATH" CLAUDE_CODE_DISABLE_SHIP='' bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1
+  assert_contains "$WORK/out.txt" "ship mode: ready"
+}
+
 test_install_into_claude_md() {
   seed_home
   run_install --rules-in claude-md > /dev/null
@@ -274,6 +301,8 @@ test_uninstall_rejects_unknown_option() {
 }
 
 test_install; echo "ok install"
+test_install_reports_ship_mode_off_and_still_succeeds; echo "ok install reports ship mode off"
+test_install_reports_ship_mode_ready; echo "ok install reports ship mode ready"
 test_install_into_claude_md; echo "ok install into CLAUDE.md"
 test_install_honours_config_dir; echo "ok install honours CLAUDE_CONFIG_DIR"
 test_restore_after_the_rules_changed; echo "ok restore after the rules changed"

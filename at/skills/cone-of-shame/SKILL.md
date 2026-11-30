@@ -1,11 +1,13 @@
 ---
 name: cone-of-shame
 description: Audit your previous response, or the text given, against the rules. Redo the work that broke them, then fix the cause in the Claude config so the same class of mistake cannot repeat.
-argument-hint: "[what went wrong | text]  (default: your previous response)"
+argument-hint: "[--ship] [what went wrong | text]  (default: your previous response)"
 disable-model-invocation: true
 model: inherit
 ---
 Input: $ARGUMENTS
+
+If the arguments contain `--ship`, remove it and remember it, then read the rest as below. With `--ship`, the work ends with a handoff to a watch, through the ship capability in `rules/environment.md`.
 
 The user says your output was bad. Open the reply with one blunt line that names the failure. No apology, no excuse, no request for permission. Then find the mistakes, redo the work, and remove their cause.
 
@@ -41,3 +43,5 @@ Run `git fetch`, then create a worktree from the remote default branch, as `rule
 - Each violation in one line, with its rule and its cause.
 - What you redid.
 - The draft PR URL, and this line: run `./install.sh` after the merge.
+
+With `--ship`, run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" "${CLAUDE_PLUGIN_ROOT}/scripts/ship_preflight.py"` after the draft PR is open. If it exits 0, end the report with this line and nothing after it: Type /steward to start the watch. If it exits 1, add one line to the report with what it printed, and finish as without the flag.

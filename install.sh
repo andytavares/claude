@@ -135,6 +135,17 @@ install_repo_files() {
   echo "$REPO" > "$PLUGIN/.source-repo"
 }
 
+# --ship is optional, so a need it lacks never fails the install. The script prints each one.
+report_ship_mode() {
+  local problems
+  if problems="$(bash "$PLUGIN/scripts/run.sh" "$PLUGIN/scripts/ship_preflight.py")"; then
+    echo "ship mode: ready"
+    return 0
+  fi
+  echo "ship mode: off. Fix these to use --ship:"
+  while IFS= read -r line; do echo "  $line"; done <<< "$problems"
+}
+
 main() {
   parse_args "$@"
   require_tools
@@ -143,7 +154,9 @@ main() {
   backup "$CLAUDE/settings.json"
   remove_loose_copies
   install_repo_files
+  report_ship_mode
   echo "Installed. Run /reload-plugins in open Claude Code sessions, or start a new one; skills run as /at:<skill>."
+  echo "For --ship setup, see $REPO/docs/ship-setup.md."
 }
 
 main "$@"

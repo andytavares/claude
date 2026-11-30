@@ -55,12 +55,12 @@ flowchart TD
 | `/at:diagnose` | Something is broken, failing or slow, or you have a CI build or PR URL and ask why | The cause with evidence, then a fix with a regression test |
 | `/at:postmortem` | The session repeated friction | A brief for `/at:implement` that fixes this config |
 | `/at:survey` | Before writing code: what exists, what to reuse, what to copy | A short reuse map |
-| `/at:implement` | A brief or spec is ready to build | A draft PR |
+| `/at:implement` | A brief or spec is ready to build. Add `--ship` to hand the PR to a watch ([setup](docs/ship-setup.md)) | A draft PR |
 | `/at:code-review` | A branch needs a bug review of its whole diff; `/at:implement` runs it for you. Add a spec path to check the diff against it | One line per bug, a second list against the spec, and a count of the files it read |
 | `/at:tests` | Before writing or changing a test; `audit [path]` to audit a whole suite | Tests that can fail and run alone; an audit brief for `/at:implement` |
 | `/at:word-salad` | A reply is too dense to read | The same content in plain, short, ordered prose |
 | `/at:harness-setup` | A gate says "not measured" in a repo | A confirmed `harness.toml` with the repo's test command and test paths |
-| `/at:cone-of-shame` | A response broke the rules or was bad. Add a note on what went wrong | The work redone, and a draft PR that fixes the cause in this config |
+| `/at:cone-of-shame` | A response broke the rules or was bad. Add a note on what went wrong. `--ship` works as on `/at:implement` | The work redone, and a draft PR that fixes the cause in this config |
 
 ## Getting the best results
 
