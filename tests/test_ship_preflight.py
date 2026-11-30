@@ -30,13 +30,13 @@ def fake_tools(tmp_path, versions=READY, signed_in=True):
     return bin_dir
 
 
-def run(tmp_path, bin_dir, settings=None, **env):
+def run(tmp_path, settings=None, **env):
     config = tmp_path / "config"
     config.mkdir(exist_ok=True)
     if settings is not None:
         (config / "settings.json").write_text(json.dumps(settings))
     environment = {
-        "PATH": f"{bin_dir}:/usr/bin:/bin",
+        "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
         "HOME": str(tmp_path),
         "CLAUDE_CONFIG_DIR": str(config),
         "SHIP_PREFLIGHT_SYSTEM": "Darwin",
@@ -53,45 +53,52 @@ def run(tmp_path, bin_dir, settings=None, **env):
 
 
 def test_prints_nothing_and_exits_0_when_every_need_passes(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path), {"permissions": {"defaultMode": "auto"}})
+    fake_tools(tmp_path)
+    done = run(tmp_path, {"permissions": {"defaultMode": "auto"}})
     assert (done.returncode, done.stdout, done.stderr) == (0, "", "")
 
 
-@pytest.mark.parametrize(
-    "tool, line, message",
-    [
-        ("claude", "2.1.329 (Claude Code)", "claude 2.1.329 is older than 2.1.330"),
-        ("gh", "gh version 2.62.9 (2024-11-01)", "gh 2.62.9 is older than 2.63"),
-        ("git", "git version 2.37.1", "git 2.37.1 is older than 2.38"),
-    ],
-)
-def test_names_a_tool_older_than_ship_needs(tmp_path, tool, line, message):
-    done = run(tmp_path, fake_tools(tmp_path, {**READY, tool: line}))
+OLD_VERSIONS = {
+    "claude": ("2.1.329 (Claude Code)", "claude 2.1.329 is older than 2.1.330"),
+    "gh": ("gh version 2.62.9 (2024-11-01)", "gh 2.62.9 is older than 2.63"),
+    "git": ("git version 2.37.1", "git 2.37.1 is older than 2.38"),
+}
+
+
+@pytest.mark.parametrize("tool", OLD_VERSIONS)
+def test_names_a_tool_older_than_ship_needs(tmp_path, tool):
+    line, message = OLD_VERSIONS[tool]
+    fake_tools(tmp_path, {**READY, tool: line})
+    done = run(tmp_path)
     assert done.returncode == 1
     assert message in done.stdout
 
 
 def test_names_a_missing_tool(tmp_path):
     versions = {key: value for key, value in READY.items() if key != "gh"}
-    done = run(tmp_path, fake_tools(tmp_path, versions))
+    fake_tools(tmp_path, versions)
+    done = run(tmp_path)
     assert done.returncode == 1
     assert "gh is not installed" in done.stdout
 
 
 def test_names_gh_when_it_is_not_signed_in(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path, signed_in=False))
+    fake_tools(tmp_path, signed_in=False)
+    done = run(tmp_path)
     assert done.returncode == 1
     assert "gh auth login" in done.stdout
 
 
 def test_native_windows_cannot_watch(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path), SHIP_PREFLIGHT_SYSTEM="Windows")
+    fake_tools(tmp_path)
+    done = run(tmp_path, SHIP_PREFLIGHT_SYSTEM="Windows")
     assert done.returncode == 1
     assert "Windows" in done.stdout
 
 
 def test_names_the_variable_that_turns_ship_off(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path), CLAUDE_CODE_DISABLE_SHIP="1")
+    fake_tools(tmp_path)
+    done = run(tmp_path, CLAUDE_CODE_DISABLE_SHIP="1")
     assert done.returncode == 1
     assert "CLAUDE_CODE_DISABLE_SHIP" in done.stdout
 
@@ -110,7 +117,8 @@ def test_names_the_variable_that_turns_ship_off(tmp_path):
     ],
 )
 def test_names_a_user_setting_that_blocks_ship(tmp_path, settings, word):
-    done = run(tmp_path, fake_tools(tmp_path), settings)
+    fake_tools(tmp_path)
+    done = run(tmp_path, settings)
     assert done.returncode == 1
     assert word in done.stdout
     assert str(tmp_path / "config/settings.json") in done.stdout
@@ -118,7 +126,8 @@ def test_names_a_user_setting_that_blocks_ship(tmp_path, settings, word):
 
 def test_a_deny_rule_on_another_command_does_not_block(tmp_path):
     settings = {"permissions": {"deny": ["Bash(rm -rf *)", "Bash(git rebase *)"]}}
-    done = run(tmp_path, fake_tools(tmp_path), settings)
+    fake_tools(tmp_path)
+    done = run(tmp_path, settings)
     assert (done.returncode, done.stdout) == (0, "")
 
 
@@ -128,7 +137,8 @@ def test_reads_the_project_settings_too(tmp_path):
     (project / "settings.local.json").write_text(
         json.dumps({"skillOverrides": {"ship-local": "off"}})
     )
-    done = run(tmp_path, fake_tools(tmp_path))
+    fake_tools(tmp_path)
+    done = run(tmp_path)
     assert done.returncode == 1
     assert "settings.local.json" in done.stdout
 
@@ -137,7 +147,8 @@ def test_a_settings_file_that_is_not_json_is_named_not_fatal(tmp_path):
     config = tmp_path / "config"
     config.mkdir()
     (config / "settings.json").write_text("{not json")
-    done = run(tmp_path, fake_tools(tmp_path))
+    fake_tools(tmp_path)
+    done = run(tmp_path)
     assert done.returncode == 1
     assert "could not read" in done.stdout
     assert done.stderr == ""
