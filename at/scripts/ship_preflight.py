@@ -116,7 +116,7 @@ def file_problems(path):
     ]
 
 
-def problems():
+def watch_blockers():
     found = [tool_problem(tool) for tool in MINIMUMS] + [gh_auth_problem()]
     found += environment_problems()
     for path in settings_files():
@@ -125,7 +125,7 @@ def problems():
 
 
 def main():
-    found = problems()
+    found = watch_blockers()
     for line in found:
         print(line)
     return 1 if found else 0

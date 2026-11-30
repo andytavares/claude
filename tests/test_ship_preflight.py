@@ -30,7 +30,7 @@ def fake_tools(tmp_path, versions=READY, signed_in=True):
     return bin_dir
 
 
-def run(tmp_path, bin_dir, settings=None, system="Darwin", env=None):
+def run(tmp_path, bin_dir, settings=None, **env):
     config = tmp_path / "config"
     config.mkdir(exist_ok=True)
     if settings is not None:
@@ -39,8 +39,8 @@ def run(tmp_path, bin_dir, settings=None, system="Darwin", env=None):
         "PATH": f"{bin_dir}:/usr/bin:/bin",
         "HOME": str(tmp_path),
         "CLAUDE_CONFIG_DIR": str(config),
-        "SHIP_PREFLIGHT_SYSTEM": system,
-        **(env or {}),
+        "SHIP_PREFLIGHT_SYSTEM": "Darwin",
+        **env,
     }
     return subprocess.run(
         [sys.executable, str(SCRIPT)],
@@ -58,17 +58,17 @@ def test_prints_nothing_and_exits_0_when_every_need_passes(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "tool, line, found, minimum",
+    "tool, line, message",
     [
-        ("claude", "2.1.329 (Claude Code)", "2.1.329", "2.1.330"),
-        ("gh", "gh version 2.62.9 (2024-11-01)", "2.62.9", "2.63"),
-        ("git", "git version 2.37.1", "2.37.1", "2.38"),
+        ("claude", "2.1.329 (Claude Code)", "claude 2.1.329 is older than 2.1.330"),
+        ("gh", "gh version 2.62.9 (2024-11-01)", "gh 2.62.9 is older than 2.63"),
+        ("git", "git version 2.37.1", "git 2.37.1 is older than 2.38"),
     ],
 )
-def test_names_a_tool_older_than_ship_needs(tmp_path, tool, line, found, minimum):
+def test_names_a_tool_older_than_ship_needs(tmp_path, tool, line, message):
     done = run(tmp_path, fake_tools(tmp_path, {**READY, tool: line}))
     assert done.returncode == 1
-    assert f"{tool} {found} is older than {minimum}" in done.stdout
+    assert message in done.stdout
 
 
 def test_names_a_missing_tool(tmp_path):
@@ -85,13 +85,13 @@ def test_names_gh_when_it_is_not_signed_in(tmp_path):
 
 
 def test_native_windows_cannot_watch(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path), system="Windows")
+    done = run(tmp_path, fake_tools(tmp_path), SHIP_PREFLIGHT_SYSTEM="Windows")
     assert done.returncode == 1
     assert "Windows" in done.stdout
 
 
 def test_names_the_variable_that_turns_ship_off(tmp_path):
-    done = run(tmp_path, fake_tools(tmp_path), env={"CLAUDE_CODE_DISABLE_SHIP": "1"})
+    done = run(tmp_path, fake_tools(tmp_path), CLAUDE_CODE_DISABLE_SHIP="1")
     assert done.returncode == 1
     assert "CLAUDE_CODE_DISABLE_SHIP" in done.stdout
 
