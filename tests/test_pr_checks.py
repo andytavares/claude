@@ -1,11 +1,10 @@
 import json
 import os
-import subprocess
-import sys
 import time
 from pathlib import Path
 
 import pytest
+from hook_run import run_stop_hook
 
 HOOK = Path(__file__).parent.parent / "at/hooks/pr-checks/pr_checks.py"
 PR = "https://github.com/example-org/app/pull/364"
@@ -72,19 +71,8 @@ def fake_gh(tmp_path, checks, exit_code=0, ci=None, required=None):
 
 
 def run_hook(path, env, stop_hook_active=False):
-    hook = json.dumps(
-        {"transcript_path": str(path), "stop_hook_active": stop_hook_active}
-    )
-    done = subprocess.run(
-        [sys.executable, str(HOOK)],
-        input=hook,
-        capture_output=True,
-        text=True,
-        env=env,
-        check=False,
-    )
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout) if done.stdout.strip() else None
+    payload = {"transcript_path": str(path), "stop_hook_active": stop_hook_active}
+    return run_stop_hook(HOOK, payload, env=env)
 
 
 CREATED = ("gh pr create --draft --title x --body y", f"{PR}\nShell cwd was reset")

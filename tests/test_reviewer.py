@@ -1,33 +1,11 @@
 import json
 import os
-import subprocess
-import sys
 from pathlib import Path
 
+from hook_run import run_stop_hook
+from test_harness import git, make_repo
+
 HOOK = Path(__file__).parent.parent / "at/hooks/reviewer/reviewer.py"
-
-
-def git(repo, *args):
-    return subprocess.run(
-        ["git", *args], cwd=repo, capture_output=True, text=True, check=True
-    ).stdout
-
-
-def make_repo(tmp_path, default="trunk"):
-    """A feature branch off upstream/<default>. Only a trunk default gets a remote HEAD ref."""
-    remote, repo = tmp_path / "remote.git", tmp_path / "repo"
-    git(tmp_path, "init", "-q", "--bare", "-b", default, str(remote))
-    repo.mkdir()
-    git(repo, "init", "-q", "-b", default)
-    git(repo, "remote", "add", "upstream", str(remote))
-    (repo / "README.md").write_text("# repo\n")
-    git(repo, "add", "-A")
-    git(repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
-    git(repo, "push", "-q", "upstream", default)
-    if default == "trunk":
-        git(repo, "remote", "set-head", "upstream", "-a")
-    git(repo, "checkout", "-q", "-b", "feature")
-    return repo
 
 
 def commit_file(repo, name, text):
@@ -69,17 +47,7 @@ def fake_claude(tmp_path, answer):
 
 
 def run_hook(repo, hook, env):
-    done = subprocess.run(
-        [sys.executable, str(HOOK)],
-        cwd=repo,
-        input=json.dumps(hook),
-        capture_output=True,
-        text=True,
-        env=env,
-        check=False,
-    )
-    assert done.returncode == 0, done.stderr
-    return json.loads(done.stdout) if done.stdout.strip() else None
+    return run_stop_hook(HOOK, hook, cwd=repo, env=env)
 
 
 def stop(path):
@@ -120,7 +88,11 @@ def test_reviews_only_the_files_this_session_edited(tmp_path):
 
 
 def test_finds_main_when_the_remote_has_no_head_ref(tmp_path):
-    repo = make_repo(tmp_path, default="main")
+    repo = make_repo(tmp_path)
+    git(repo, "push", "-q", "upstream", "trunk:main")
+    git(repo, "symbolic-ref", "-d", "refs/remotes/upstream/HEAD")
+    git(repo, "update-ref", "-d", "refs/remotes/upstream/trunk")
+    git(repo, "fetch", "-q", "upstream", "main")
     commit_file(repo, "mine.py", "z = 3\n")
     env = fake_claude(tmp_path, verdict(True))
     path = transcript(tmp_path, ("Write", {"file_path": str(repo / "mine.py"), "content": "z = 3\n"}))
