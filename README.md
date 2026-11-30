@@ -99,7 +99,7 @@ At session start, the `at/hooks/sync/sync.sh` hook fetches the remote and fast-f
 | prose | Before any tool, and at stop when `check_replies = true` | A string of 25 or more words, with at least one space, fails the Vale style in `hooks/harness/styles` |
 | copies | Stop | `jscpd --baseline-from-ref <base>` finds a clone that the branch adds. Untracked files last written before the session started are not counted, and only the new clones are listed |
 | can-fail | Stop | A bug planted by universalmutator on an added line passes the repo's `test` command |
-| reviewer | Stop (agent hook) | A second Claude finds code the change does not need |
+| reviewer | Stop | A second Claude, run with `claude -p` and no hooks or tools, finds code the change does not need in the files this session edited. A session that edited no file in the repo starts no review |
 
 A gate that lacks a setting, a tool or a base branch shows "not measured" and the reason. It never passes by guessing. The can-fail gate runs in a private git worktree, so the other gates never read a planted bug; it copies the ignored files that `copy_ignored` names in `harness.toml`. Each stop gate blocks once per stop, so it cannot loop.
 
