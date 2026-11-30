@@ -15,7 +15,7 @@ Do not invent a mechanism when an existing one does the job. Do not add an abstr
 
 ## Environment
 
-Use only what the user's environment has. `rules/environment.md` lists each capability (questions, tracker, code host, CI, docs, publish, code search), its providers and its fallback. Never assume a tool, plugin, skill or MCP server is present.
+Use only what the user's environment has. `rules/environment.md` lists each capability, its providers and its fallback. Never assume a tool, plugin, skill or MCP server is present.
 
 ## Scope
 

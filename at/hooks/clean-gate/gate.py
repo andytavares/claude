@@ -6,7 +6,6 @@
 import argparse
 import fnmatch
 import json
-import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
@@ -15,6 +14,7 @@ from typing import NamedTuple
 import lizard
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+from git import git
 from hunks import changed_lines
 
 DEFAULT_CONFIG = {
@@ -48,13 +48,6 @@ class Finding(NamedTuple):
     line: int
     kind: str
     message: str
-
-
-def git(root, *args):
-    done = subprocess.run(
-        ["git", *args], cwd=root, capture_output=True, text=True, check=False
-    )
-    return done.stdout if done.returncode == 0 else None
 
 
 def repo_root(directory):

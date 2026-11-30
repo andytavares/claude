@@ -425,7 +425,7 @@ def prose(call, settings, path):
             block(
                 "Rewrite this text. It fails the plain-prose check:\n"
                 + lines
-                + "\nThe check is correct when the text is prose. If it is not prose, reproduce the hook on this input and fix the hook."
+                + "\nThe check is correct when the text is prose. If it is not prose, say so in one line and continue."
             )
 
 

@@ -14,6 +14,9 @@ import sys
 import time
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+from transcript import blocks_of
+
 PR_URL = re.compile(r"https://([\w.-]+(?::\d+)?)/([\w.-]+/[\w.-]+)/pull/\d+")
 ASK_EVERY_SECONDS = 24 * 3600
 GITHUB_APPS = {"github-actions", "github-advanced-security"}
@@ -24,14 +27,6 @@ def text_of(content):
     if isinstance(content, str):
         return content
     return " ".join(part.get("text", "") for part in content if isinstance(part, dict))
-
-
-def blocks_of(path):
-    with open(path, encoding="utf-8") as transcript:
-        for line in transcript:
-            content = (json.loads(line).get("message") or {}).get("content")
-            if isinstance(content, list):
-                yield from (block for block in content if isinstance(block, dict))
 
 
 def opened_prs(path):
