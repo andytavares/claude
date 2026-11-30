@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# A tiny Python repo with a local bare remote. The sandbox has no code host CLI, so the
-# skill reaches the code host fallback; the grader checks the hand-off line and the flag removal.
+# A tiny Python repo with a local bare remote.
+# Run: claude plugin eval at --allow-tools Bash Write Edit --scaffold
+# A case cannot put fake tools on PATH. So the graders check the preflight call, not the hand-off.
 set -euo pipefail
 mkdir -p src tests
 : > src/__init__.py

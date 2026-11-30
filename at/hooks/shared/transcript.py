@@ -18,7 +18,11 @@ def messages_of(path):
     except OSError:
         return
     for line in lines:
-        message = json.loads(line).get("message")
+        # Claude Code can still be writing the last line when a Stop hook reads it.
+        try:
+            message = json.loads(line).get("message")
+        except ValueError:
+            continue
         if isinstance(message, dict):
             yield message
 
@@ -39,7 +43,7 @@ def text_of(content):
 def is_prompt(message):
     """A user message that starts a turn, not a tool result."""
     content = message.get("content")
-    if message.get("role") != "user":
+    if message.get("role") != "user" or not content:
         return False
     return isinstance(content, str) or any(
         part.get("type") == "text" for part in content if isinstance(part, dict)

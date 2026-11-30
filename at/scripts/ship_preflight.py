@@ -68,9 +68,14 @@ def environment_problems():
 
 def settings_files():
     config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
-    project = Path.cwd() / ".claude"
+    user = config / "settings.json"
+    # Set but empty (install.sh): no repo yet, so read only the user settings.
+    repo = os.environ.get("SHIP_PREFLIGHT_REPO", str(Path.cwd()))
+    if not repo:
+        return [user]
+    project = Path(repo) / ".claude"
     return [
-        config / "settings.json",
+        user,
         project / "settings.json",
         project / "settings.local.json",
     ]

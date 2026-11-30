@@ -335,12 +335,12 @@ def test_gates_write_no_file_into_the_repo(tmp_path):
     assert git(repo, "status", "--short", "--ignored") == before
 
 
-def test_every_stop_check_skips_a_watch_turn(tmp_path):
+def test_can_fail_skips_a_watch_turn(tmp_path):
     repo = make_repo(tmp_path)
     path = tmp_path / "watch.jsonl"
-    path.write_text(
-        json.dumps({"message": {"role": "user", "content": "/steward --tend"}})
-    )
+    tend = {"message": {"role": "user", "content": "/steward --tend"}}
+    path.write_text(json.dumps(tend))
     call = {"hook_event_name": "Stop", "transcript_path": str(path)}
-    for check in ("copies", "can-fail", "prose"):
-        assert run(check, repo, call).stdout == ""
+    # Without a harness.toml, can-fail says "not measured" on any other stop.
+    assert "not measured" in run("can-fail", repo, {"hook_event_name": "Stop"}).stdout
+    assert run("can-fail", repo, call).stdout == ""

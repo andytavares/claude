@@ -116,6 +116,7 @@ test_install_reports_ship_mode_off_and_still_succeeds() {
   assert_plugin_installed
 }
 
+# Fakes every tool the preflight reads, and a clean config dir, so the result is the same on any machine.
 test_install_reports_ship_mode_ready() {
   seed_home
   local bin="$WORK/ready" tool
@@ -123,8 +124,10 @@ test_install_reports_ship_mode_ready() {
   printf '#!/bin/sh\necho "2.1.332 (Claude Code)"\n' > "$bin/claude"
   # shellcheck disable=SC2016 # $1 is for the fake gh script, not this shell
   printf '#!/bin/sh\n[ "$1" = auth ] && exit 0\necho "gh version 2.102.1 (2026-10-20)"\n' > "$bin/gh"
-  for tool in claude gh; do chmod +x "$bin/$tool"; done
-  HOME="$H" PATH="$bin:$PATH" CLAUDE_CODE_DISABLE_SHIP='' bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1
+  printf '#!/bin/sh\necho "git version 2.54.0"\n' > "$bin/git"
+  for tool in claude gh git; do chmod +x "$bin/$tool"; done
+  (cd "$WORK" && HOME="$H" PATH="$bin:$PATH" CLAUDE_CODE_DISABLE_SHIP='' \
+    bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1)
   assert_contains "$WORK/out.txt" "ship mode: ready"
 }
 

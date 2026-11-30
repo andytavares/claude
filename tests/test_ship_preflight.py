@@ -152,3 +152,25 @@ def test_a_settings_file_that_is_not_json_is_named_not_fatal(tmp_path):
     assert done.returncode == 1
     assert "could not read" in done.stdout
     assert done.stderr == ""
+
+
+def test_reads_the_project_settings_of_the_given_repo(tmp_path):
+    fake_tools(tmp_path)
+    repo = tmp_path / "repo"
+    (repo / ".claude").mkdir(parents=True)
+    (repo / ".claude/settings.json").write_text(
+        json.dumps({"disableBundledSkills": True})
+    )
+    done = run(tmp_path, SHIP_PREFLIGHT_REPO=str(repo))
+    assert done.returncode == 1
+    assert str(repo / ".claude/settings.json") in done.stdout
+
+
+def test_an_empty_repo_reads_only_the_user_settings(tmp_path):
+    fake_tools(tmp_path)
+    (tmp_path / ".claude").mkdir()
+    (tmp_path / ".claude/settings.json").write_text(
+        json.dumps({"disableBundledSkills": True})
+    )
+    done = run(tmp_path, SHIP_PREFLIGHT_REPO="")
+    assert (done.returncode, done.stdout) == (0, "")

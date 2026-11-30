@@ -84,3 +84,16 @@ def test_only_the_last_reply_counts_for_the_hand_off(tmp_path):
         ("assistant", text("Fixed.")),
     )
     assert not handed_off(path)
+
+
+def test_a_blank_or_half_written_line_is_skipped(tmp_path):
+    path = tmp_path / "session.jsonl"
+    tend = json.dumps({"message": {"role": "user", "content": "/steward --tend"}})
+    path.write_text(f'{tend}\n\n{{"message": {{"role": "assist')
+    assert watch_turn(str(path))
+    assert not handed_off(str(path))
+
+
+def test_a_user_message_with_no_content_is_not_a_prompt(tmp_path):
+    path = write(tmp_path, ("user", "/steward --tend"), ("user", None))
+    assert watch_turn(path)
