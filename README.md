@@ -27,7 +27,7 @@ If your repos need gitignored files such as `.env` to build, list them in a `.wo
 | `global/CLAUDE.md` | `rules/operating.md` (or `CLAUDE.md`) | Every session | How to work and report: scope, evidence, done means checks pass, one PR per ask (one per ticket), finish without stopping, short replies |
 | `rules/environment.md` | `rules/` | Every session | Which tool provides each capability, and the fallback when none is present |
 | `rules/clean-code.md` | `rules/` | Every session | How to write code: reuse first, match the neighbours, small units, plain names, few comments |
-| `rules/writing.md` | `rules/` | Every session | How to write text: Simplified Technical English, no extra words, the PR and ticket formats |
+| `rules/writing.md` | `rules/` | Every session | How to write text: natural plain English, no extra words, the PR and ticket formats |
 | `at/` plugin | `skills/at/` | Skills on demand; hooks always | The skills below, the `at:worker` agent, the clean-gate hooks that check every edit, the quality gates in `hooks/harness` (rules, copies, can-fail, prose and a reviewer), the zsh-guard hook that blocks Bash commands zsh runs differently, the pr-checks hook that stops Claude from ending a turn while a PR it opened has checks running or red, and the sync hook that pulls at session start |
 
 Claude can start `/at:survey`, `/at:diagnose`, `/at:explain`, `/at:code-review`, `/at:tests`, `/at:research` and `at:glossary` on its own when they fit. They are the skills other skills call, and a skill that has `disable-model-invocation` cannot be called by another skill. `/at:implement`, `/at:interview`, `/at:postmortem`, `/at:word-salad`, `/at:harness-setup` and `/at:cone-of-shame` run only when you type them.

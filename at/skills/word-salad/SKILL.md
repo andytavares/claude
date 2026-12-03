@@ -30,9 +30,9 @@ Decide in one sentence what the reader needs to know or do. Open with that. Ever
 - Active voice, present tense, "you" for the reader.
 
 ## Short
-- Procedural sentences: at most 20 words. Descriptive sentences: at most 25 words. Split any that run on with "and", "which", dashes or semicolons.
+- No sentence over 25 words. Mix short and longer sentences so the text never reads as a row of same-shaped lines.
 - Delete filler: "it's worth noting", "essentially", "basically", "in order to", needless hedges, restating the question, closing offers.
-- No asides in dashes or parentheses.
+- No asides in dashes. A short parenthesis that points to evidence ("see `guard.py:14`") is fine.
 
 ## Simple examples
 - One example per idea, the smallest that shows it. Use real names from the material (actual files, functions, values), never `foo`, `X` or `A/B/C`.
