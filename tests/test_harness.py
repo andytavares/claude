@@ -300,6 +300,21 @@ def test_stop_checks_do_nothing_when_the_session_edited_no_file(tmp_path):
         assert (done.returncode, done.stdout, done.stderr) == (0, "", ""), check
 
 
+def test_stop_checks_skip_a_turn_after_an_earlier_turn_edited_a_file(tmp_path):
+    repo = make_repo(tmp_path)
+    (repo / "copied.py").write_text(CLONE + CLONE)
+    call = edits(tmp_path, repo, "copied.py")
+    earlier = Path(call["transcript_path"]).read_text()
+    question = {
+        "origin": {"kind": "human"},
+        "message": {"role": "user", "content": "why?"},
+    }
+    Path(call["transcript_path"]).write_text(earlier + json.dumps(question) + "\n")
+    for check in ("copies", "can-fail"):
+        done = run(check, repo, call)
+        assert (done.returncode, done.stdout, done.stderr) == (0, "", ""), check
+
+
 def test_copies_ignores_clones_in_files_the_session_did_not_edit(tmp_path):
     repo = make_repo(tmp_path)
     # Untracked clones that jscpd marks as new, in files the session never touched.

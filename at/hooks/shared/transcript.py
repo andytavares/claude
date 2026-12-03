@@ -11,7 +11,7 @@ TEND = re.compile(
 )
 
 
-def messages_of(path):
+def entries_of(path):
     try:
         with open(path, encoding="utf-8") as transcript:
             lines = transcript.readlines()
@@ -20,27 +20,46 @@ def messages_of(path):
     for line in lines:
         # Claude Code can still be writing the last line when a Stop hook reads it.
         try:
-            message = json.loads(line).get("message")
+            entry = json.loads(line)
         except ValueError:
             continue
-        if isinstance(message, dict):
-            yield message
+        if isinstance(entry, dict) and isinstance(entry.get("message"), dict):
+            yield entry
 
 
-def blocks_of(path):
-    for message in messages_of(path):
+def messages_of(path):
+    yield from (entry["message"] for entry in entries_of(path))
+
+
+def blocks_in(messages):
+    for message in messages:
         content = message.get("content")
         if isinstance(content, list):
             yield from (block for block in content if isinstance(block, dict))
+
+
+def blocks_of(path):
+    yield from blocks_in(messages_of(path))
+
+
+def current_turn(path):
+    """The messages since the last prompt a person typed; all of them when none is marked."""
+    entries = list(entries_of(path))
+    starts = [
+        i
+        for i, entry in enumerate(entries)
+        if (entry.get("origin") or {}).get("kind") == "human"
+    ]
+    return [entry["message"] for entry in entries[starts[-1] if starts else 0 :]]
 
 
 EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 
 
 def edited_files(transcript_path, root):
-    """Repo-relative paths that an edit tool in this session wrote, in order."""
+    """Repo-relative paths that an edit tool wrote in the current turn, in order."""
     found = []
-    for block in blocks_of(transcript_path):
+    for block in blocks_in(current_turn(transcript_path)):
         args = block.get("input") or {}
         target = args.get("file_path") or args.get("notebook_path")
         if (

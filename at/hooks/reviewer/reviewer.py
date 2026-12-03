@@ -3,7 +3,7 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Stop hook: a second Claude reviews the files this session edited for code the change does not need."""
+"""Stop hook: a second Claude reviews the files this turn edited for code the change does not need."""
 
 import json
 import subprocess
@@ -21,7 +21,7 @@ VERDICT = {
     "required": ["ok", "reason"],
     "additionalProperties": False,
 }
-PROMPT = """You review a code change for needless complexity. You did not write it. The diff is on stdin. It holds only the files this session edited.
+PROMPT = """You review a code change for needless complexity. You did not write it. The diff is on stdin. It holds only the files this turn edited.
 For each change ask one question: can the same behavior ship with less code? Look for a new function or type with one caller, a wrapper that only forwards, an option nobody passes, a helper that the diff shows already exists, and handling for input that cannot occur.
 Set ok to true if you find nothing, with an empty reason. Otherwise set ok to false. The reason has at most 5 lines, each one path:line - what to delete or reuse - why."""
 

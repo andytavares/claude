@@ -151,7 +151,7 @@ def run_jscpd(base, settings, report):
 
 
 def scope(call, settings, path, check):
-    """The files this session edited and the base branch, or no base when the check must not run."""
+    """The files this turn edited and the base branch, or no base when the check must not run."""
     edited = session_edits(call)
     if not edited:
         return edited, None
@@ -162,7 +162,7 @@ def scope(call, settings, path, check):
 
 
 def session_edits(call):
-    """Repo-relative files this session wrote with an edit tool."""
+    """Repo-relative files this turn wrote with an edit tool."""
     root = Path(sh(["git", "rev-parse", "--show-toplevel"]).stdout.strip()).resolve()
     return set(edited_files(call.get("transcript_path") or "", root))
 
