@@ -398,8 +398,18 @@ def prose_in(value, minimum):
     ]
 
 
-# WebFetch prompts go to a model, not a person.
-NO_PROSE_TOOLS = ["Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch"]
+# WebFetch prompts and agent briefs go to a model, not a person.
+NO_PROSE_TOOLS = [
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "NotebookEdit",
+    "WebFetch",
+    "Agent",
+    "Task",
+    "SendMessage",
+    "Workflow",
+]
 
 
 def texts_to_check(call, settings):

@@ -140,6 +140,17 @@ def test_prose_skips_web_fetch_prompts():
     assert harness.texts_to_check(call, {}) == []
 
 
+def test_prose_skips_briefs_to_other_agents():
+    for tool in ["Agent", "Task", "SendMessage", "Workflow"]:
+        call = {"tool_name": tool, "tool_input": {"prompt": WORDY}}
+        assert harness.texts_to_check(call, {}) == [], tool
+
+
+def test_prose_still_checks_text_a_person_reads():
+    call = {"tool_name": "AskUserQuestion", "tool_input": {"question": WORDY}}
+    assert harness.texts_to_check(call, {}) == [WORDY]
+
+
 def test_rules_block_matching_edit(tmp_path):
     repo = make_repo(tmp_path)
     configure(

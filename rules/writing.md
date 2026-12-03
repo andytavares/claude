@@ -11,7 +11,7 @@ These rules apply to all text you write: chat replies, PR descriptions, tickets,
 ## Simplified Technical English
 Follow ASD-STE100. Apply these rules to every sentence:
 - One topic per sentence. Procedural sentences: at most 20 words. Descriptive sentences: at most 25 words.
-- Reading grade 9 or lower (Flesch-Kincaid). This covers every string a tool sends, such as an artifact description or a subagent brief. The prose hook blocks a string of 25 or more words above grade 9. Split one long sentence into two short ones.
+- Reading grade 9 or lower (Flesch-Kincaid). This covers every string a person reads, such as an artifact description or a PR body. The prose hook blocks a string of 25 or more words above grade 9. It skips briefs to other agents, because no person reads them. Split one long sentence into two short ones.
 - Active voice. Imperative for instructions ("Run `install.sh`", not "`install.sh` should be run").
 - One word, one meaning. Use the same term for the same thing in all the text. Do not use synonyms for variety.
 - Use the simple, common verb: "use", not "leverage"; "start", not "initialize"; "show", not "surface".
