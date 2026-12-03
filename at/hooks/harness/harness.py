@@ -20,13 +20,12 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 import tomllib
 from hunks import changed_lines
-from transcript import watch_turn
+from transcript import edited_files, watch_turn
 
 PLUGIN = Path(__file__).resolve().parents[2]
 STYLE = Path(__file__).with_name("vale.ini")
@@ -109,9 +108,9 @@ def rules(call, settings, _path):
 
 # copies: Stop. jscpd reports clones the branch adds, in any format it reads.
 def copies(call, settings, path):
-    base = base_ref(settings)
+    edited, base = scope(call, settings, path, "copies")
     if not base:
-        return warn(f"copies not measured: no base branch. Set base in {path}")
+        return
     report = Path(tempfile.mkdtemp(prefix="harness-jscpd-"))
     try:
         found = run_jscpd(base, settings, report)
@@ -122,9 +121,8 @@ def copies(call, settings, path):
         clones = json.loads((report / "jscpd-report.json").read_text())["duplicates"]
     finally:
         shutil.rmtree(report, ignore_errors=True)
-    stale = untracked_before(session_start(call))
     added = [
-        clone for clone in clones if clone.get("isNew") and not in_files(clone, stale)
+        clone for clone in clones if clone.get("isNew") and in_files(clone, edited)
     ]
     if added:
         block(
@@ -152,31 +150,21 @@ def run_jscpd(base, settings, report):
     )
 
 
-def session_start(call):
-    """The time of the session's first transcript entry, or None when there is no transcript."""
-    try:
-        with open(call.get("transcript_path") or "", encoding="utf-8") as transcript:
-            for line in transcript:
-                stamp = json.loads(line).get("timestamp")
-                if stamp:
-                    return datetime.fromisoformat(
-                        stamp.replace("Z", "+00:00")
-                    ).timestamp()
-    except (OSError, ValueError):
-        return None
-    return None
+def scope(call, settings, path, check):
+    """The files this turn edited and the base branch, or no base when the check must not run."""
+    edited = session_edits(call)
+    if not edited:
+        return edited, None
+    base = base_ref(settings)
+    if not base:
+        warn(f"{check} not measured: no base branch. Set base in {path}")
+    return edited, base
 
 
-def untracked_before(start):
-    """Untracked files last written before the session started: this session did not add them."""
-    if start is None:
-        return set()
-    found = sh(["git", "ls-files", "--others", "--exclude-standard"]).stdout.split("\n")
-    return {
-        name
-        for name in found
-        if name and Path(name).is_file() and Path(name).stat().st_mtime < start
-    }
+def session_edits(call):
+    """Repo-relative files this turn wrote with an edit tool."""
+    root = Path(sh(["git", "rev-parse", "--show-toplevel"]).stdout.strip()).resolve()
+    return set(edited_files(call.get("transcript_path") or "", root))
 
 
 def in_files(clone, names):
@@ -290,9 +278,11 @@ def survivors(path, lines, settings):
         shutil.rmtree(work, ignore_errors=True)
 
 
-def mutation_targets(base, settings):
+def mutation_targets(base, settings, edited):
     for source in changed_files(base):
-        if not matches(source, settings["tests"] + settings.get("skip", [])):
+        if source in edited and not matches(
+            source, settings["tests"] + settings.get("skip", [])
+        ):
             lines = added_line_numbers(base, source)
             if lines:
                 yield source, lines
@@ -320,25 +310,25 @@ def unready(settings, path):
 
 
 def can_fail(call, settings, path):
-    base = base_ref(settings)
+    edited, base = scope(call, settings, path, "can-fail")
     if not base:
-        return warn(f"can-fail not measured: no base branch. Set base in {path}")
+        return
     copy = snapshot(base, settings)
     home = os.getcwd()
     try:
         os.chdir(copy)
-        mutate_and_report(base, settings, path)
+        mutate_and_report(base, settings, path, edited)
     finally:
         os.chdir(home)
         drop(copy)
 
 
-def mutate_and_report(base, settings, path):
+def mutate_and_report(base, settings, path, edited):
     problem = unready(settings, path)
     if problem:
         return warn(problem)
     found, unmeasured = [], []
-    for source, lines in mutation_targets(base, settings):
+    for source, lines in mutation_targets(base, settings, edited):
         mutants = survivors(source, lines, settings)
         unmeasured += [source] if mutants is None else []
         found += [(source, mutant) for mutant in mutants or []]
@@ -398,8 +388,18 @@ def prose_in(value, minimum):
     ]
 
 
-# WebFetch prompts go to a model, not a person.
-NO_PROSE_TOOLS = ["Write", "Edit", "MultiEdit", "NotebookEdit", "WebFetch"]
+# WebFetch prompts and agent briefs go to a model, not a person.
+NO_PROSE_TOOLS = [
+    "Write",
+    "Edit",
+    "MultiEdit",
+    "NotebookEdit",
+    "WebFetch",
+    "Agent",
+    "Task",
+    "SendMessage",
+    "Workflow",
+]
 
 
 def texts_to_check(call, settings):

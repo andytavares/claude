@@ -3,7 +3,7 @@
 # requires-python = ">=3.9"
 # dependencies = []
 # ///
-"""Stop hook: a second Claude reviews the files this session edited for code the change does not need."""
+"""Stop hook: a second Claude reviews the files this turn edited for code the change does not need."""
 
 import json
 import subprocess
@@ -12,34 +12,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 from git import git
-from transcript import blocks_of, watch_turn
+from transcript import edited_files, watch_turn
 
 DEFAULT_BRANCH = Path(__file__).resolve().parents[2] / "scripts/default-branch.sh"
-EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
 VERDICT = {
     "type": "object",
     "properties": {"ok": {"type": "boolean"}, "reason": {"type": "string"}},
     "required": ["ok", "reason"],
     "additionalProperties": False,
 }
-PROMPT = """You review a code change for needless complexity. You did not write it. The diff is on stdin. It holds only the files this session edited.
+PROMPT = """You review a code change for needless complexity. You did not write it. The diff is on stdin. It holds only the files this turn edited.
 For each change ask one question: can the same behavior ship with less code? Look for a new function or type with one caller, a wrapper that only forwards, an option nobody passes, a helper that the diff shows already exists, and handling for input that cannot occur.
 Set ok to true if you find nothing, with an empty reason. Otherwise set ok to false. The reason has at most 5 lines, each one path:line - what to delete or reuse - why."""
-
-
-def edited_files(transcript_path, root):
-    """Repo-relative paths that an edit tool in this session wrote, in order."""
-    found = []
-    for block in blocks_of(transcript_path):
-        args = block.get("input") or {}
-        target = args.get("file_path") or args.get("notebook_path")
-        if block.get("type") != "tool_use" or block.get("name") not in EDIT_TOOLS or not target:
-            continue
-        path = (root / target).resolve()
-        if path.is_relative_to(root) and path.is_file():
-            name = str(path.relative_to(root))
-            found += [] if name in found else [name]
-    return found
 
 
 def base_revision(root):

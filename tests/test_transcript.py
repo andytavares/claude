@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent / "at/hooks/shared"))
-from transcript import HAND_OFF, handed_off, watch_turn
+from transcript import HAND_OFF, edited_files, handed_off, watch_turn
 
 
 def write(tmp_path, *messages):
@@ -97,3 +97,75 @@ def test_a_blank_or_half_written_line_is_skipped(tmp_path):
 def test_a_user_message_with_no_content_is_not_a_prompt(tmp_path):
     path = write(tmp_path, ("user", "/steward --tend"), ("user", None))
     assert watch_turn(path)
+
+
+def entries(tmp_path, *lines):
+    """A transcript with one line per (role, content, extra entry fields) triple."""
+    path = tmp_path / "session.jsonl"
+    path.write_text(
+        "\n".join(
+            json.dumps(
+                {"type": role, "message": {"role": role, "content": content}, **extra}
+            )
+            for role, content, extra in lines
+        )
+    )
+    return str(path)
+
+
+HUMAN = {"origin": {"kind": "human"}}
+META = {"isMeta": True}
+
+
+def edit(name):
+    return [
+        {"type": "tool_use", "id": "t1", "name": "Edit", "input": {"file_path": name}}
+    ]
+
+
+def test_edited_files_lists_only_the_edits_of_the_current_turn(tmp_path):
+    (tmp_path / "old.py").write_text("x = 1\n")
+    (tmp_path / "new.py").write_text("y = 2\n")
+    path = entries(
+        tmp_path,
+        ("user", text("fix old.py"), HUMAN),
+        ("assistant", edit("old.py"), {}),
+        ("user", text("now fix new.py"), HUMAN),
+        ("assistant", edit("new.py"), {}),
+    )
+    assert edited_files(path, tmp_path) == ["new.py"]
+
+
+def test_a_turn_that_only_answers_edits_no_file(tmp_path):
+    (tmp_path / "old.py").write_text("x = 1\n")
+    path = entries(
+        tmp_path,
+        ("user", text("fix old.py"), HUMAN),
+        ("assistant", edit("old.py"), {}),
+        ("user", text("what does old.py do?"), HUMAN),
+        ("assistant", text("It sets x."), {}),
+    )
+    assert edited_files(path, tmp_path) == []
+
+
+def test_a_skill_body_mid_turn_keeps_the_edits_before_it(tmp_path):
+    (tmp_path / "old.py").write_text("x = 1\n")
+    path = entries(
+        tmp_path,
+        ("user", text("fix old.py"), HUMAN),
+        ("assistant", edit("old.py"), {}),
+        ("user", text("Base directory for this skill: /skills/tests"), META),
+        ("assistant", text("Done."), {}),
+    )
+    assert edited_files(path, tmp_path) == ["old.py"]
+
+
+def test_a_transcript_without_typed_prompt_markers_counts_every_edit(tmp_path):
+    (tmp_path / "old.py").write_text("x = 1\n")
+    path = write(
+        tmp_path,
+        ("user", text("fix old.py")),
+        ("assistant", edit("old.py")),
+        ("user", text("thanks")),
+    )
+    assert edited_files(path, tmp_path) == ["old.py"]
