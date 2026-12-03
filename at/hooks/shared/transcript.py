@@ -34,6 +34,28 @@ def blocks_of(path):
             yield from (block for block in content if isinstance(block, dict))
 
 
+EDIT_TOOLS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+
+
+def edited_files(transcript_path, root):
+    """Repo-relative paths that an edit tool in this session wrote, in order."""
+    found = []
+    for block in blocks_of(transcript_path):
+        args = block.get("input") or {}
+        target = args.get("file_path") or args.get("notebook_path")
+        if (
+            block.get("type") != "tool_use"
+            or block.get("name") not in EDIT_TOOLS
+            or not target
+        ):
+            continue
+        path = (root / target).resolve()
+        if path.is_relative_to(root) and path.is_file():
+            name = str(path.relative_to(root))
+            found += [] if name in found else [name]
+    return found
+
+
 def text_of(content):
     if isinstance(content, str):
         return content

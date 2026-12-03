@@ -185,7 +185,8 @@ def test_rules_ignore_files_outside_globs(tmp_path):
 
 def test_can_fail_reports_not_measured_without_settings(tmp_path):
     repo = make_repo(tmp_path)
-    done = run("can-fail", repo, {"hook_event_name": "Stop"})
+    (repo / "pricing.py").write_text(SOURCE)
+    done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert done.returncode == 0
     assert (
         "can-fail not measured: set test and tests"
@@ -195,8 +196,9 @@ def test_can_fail_reports_not_measured_without_settings(tmp_path):
 
 def test_can_fail_reports_not_measured_when_tests_fail_on_current_code(tmp_path):
     repo = make_repo(tmp_path)
+    (repo / "pricing.py").write_text(SOURCE)
     configure(tmp_path, repo, 'test = "false"\ntests = ["checks/*"]\n')
-    done = run("can-fail", repo, {"hook_event_name": "Stop"})
+    done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert "fails in a fresh worktree" in json.loads(done.stdout)["systemMessage"]
 
 
@@ -212,7 +214,7 @@ def test_can_fail_blocks_weak_test_and_leaves_tree_unchanged(tmp_path):
     (repo / "checks/pricing_check.py").write_text(
         "import sys; sys.path.insert(0, '.')\n" + WEAK
     )
-    done = run("can-fail", repo, {"hook_event_name": "Stop"})
+    done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert done.returncode == 2
     assert "planted bugs passed" in done.stderr
     assert (repo / "pricing.py").read_text() == SOURCE
@@ -231,7 +233,7 @@ def test_can_fail_passes_boundary_tests(tmp_path):
     (repo / "checks/pricing_check.py").write_text(
         "import sys; sys.path.insert(0, '.')\n" + STRONG
     )
-    assert run("can-fail", repo, {"hook_event_name": "Stop"}).returncode == 0
+    assert run("can-fail", repo, edits(tmp_path, repo, "pricing.py")).returncode == 0
 
 
 def test_every_check_skips_a_repeat_stop(tmp_path):
@@ -249,8 +251,9 @@ def test_every_check_skips_a_repeat_stop(tmp_path):
 
 def test_copies_reports_not_measured_without_npx(tmp_path):
     repo = make_repo(tmp_path)
+    (repo / "pricing.py").write_text(SOURCE)
     env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
-    call = json.dumps({"hook_event_name": "Stop"})
+    call = json.dumps(edits(tmp_path, repo, "pricing.py"))
     done = subprocess.run(
         [sys.executable, str(HARNESS), "copies"],
         cwd=repo,
@@ -270,22 +273,40 @@ def test_copies_reports_not_measured_without_npx(tmp_path):
 CLONE = "def one():\n    total = 0\n    for item in range(10):\n        total += item * 2\n        print(total, item)\n    return total\n"
 
 
-def transcript(tmp_path, stamp):
+def edits(tmp_path, repo, *names):
+    """A Stop call whose session wrote each of `names` in `repo` with the Write tool."""
+    blocks = [
+        {
+            "type": "tool_use",
+            "id": f"t{i}",
+            "name": "Write",
+            "input": {"file_path": str(repo / name)},
+        }
+        for i, name in enumerate(names)
+    ]
     path = tmp_path / "session.jsonl"
-    path.write_text(json.dumps({"type": "user", "timestamp": stamp}) + "\n")
-    return str(path)
+    path.write_text(
+        json.dumps({"message": {"role": "assistant", "content": blocks}}) + "\n"
+    )
+    return {"hook_event_name": "Stop", "transcript_path": str(path)}
 
 
-def test_copies_ignores_an_untracked_file_from_before_the_session(tmp_path):
+def test_stop_checks_do_nothing_when_the_session_edited_no_file(tmp_path):
     repo = make_repo(tmp_path)
-    old = repo / "plan-out.log"
-    old.write_text(CLONE + CLONE)
-    os.utime(old, (1_000_000_000, 1_000_000_000))
-    call = {
-        "hook_event_name": "Stop",
-        "transcript_path": transcript(tmp_path, "2026-11-30T13:17:09.581Z"),
-    }
-    done = run("copies", repo, call)
+    # A command, not an edit tool, wrote this file during the session.
+    (repo / "plan-out.log").write_text(CLONE + CLONE)
+    for check in ("copies", "can-fail"):
+        done = run(check, repo, edits(tmp_path, repo))
+        assert (done.returncode, done.stdout, done.stderr) == (0, "", ""), check
+
+
+def test_copies_ignores_clones_in_files_the_session_did_not_edit(tmp_path):
+    repo = make_repo(tmp_path)
+    # Untracked clones that jscpd marks as new, in files the session never touched.
+    (repo / "first.py").write_text(CLONE)
+    (repo / "second.py").write_text(CLONE)
+    (repo / "notes.md").write_text("# notes\n")
+    done = run("copies", repo, edits(tmp_path, repo, "notes.md"))
     assert done.returncode == 0, done.stderr
 
 
@@ -299,11 +320,7 @@ def test_copies_reports_only_the_clone_the_session_adds(tmp_path):
     git(repo, "push", "-q", "upstream", "trunk")
     git(repo, "checkout", "-q", "-b", "work")
     (repo / "third.py").write_text(CLONE)
-    call = {
-        "hook_event_name": "Stop",
-        "transcript_path": transcript(tmp_path, "2020-01-01T00:00:00Z"),
-    }
-    done = run("copies", repo, call)
+    done = run("copies", repo, edits(tmp_path, repo, "third.py"))
     assert done.returncode == 2
     assert "third.py" in done.stderr
     assert "first.py:1-6 ~ second.py:1-6" not in done.stderr
@@ -324,7 +341,7 @@ def test_can_fail_copies_ignored_files_the_tests_need(tmp_path):
     (repo / "checks/pricing_check.py").write_text(
         "import sys; sys.path.insert(0, '.')\n" + STRONG
     )
-    done = run("can-fail", repo, {"hook_event_name": "Stop"})
+    done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert (done.returncode, done.stdout) == (0, "")
 
 
@@ -342,16 +359,20 @@ def test_gates_write_no_file_into_the_repo(tmp_path):
     )
     before = git(repo, "status", "--short", "--ignored")
     for check in ("copies", "can-fail"):
-        run(check, repo, {"hook_event_name": "Stop"})
+        run(check, repo, edits(tmp_path, repo, "pricing.py"))
     assert git(repo, "status", "--short", "--ignored") == before
 
 
 def test_can_fail_skips_a_watch_turn(tmp_path):
     repo = make_repo(tmp_path)
+    (repo / "pricing.py").write_text(SOURCE)
     path = tmp_path / "watch.jsonl"
     tend = {"message": {"role": "user", "content": "/steward --tend"}}
     path.write_text(json.dumps(tend))
     call = {"hook_event_name": "Stop", "transcript_path": str(path)}
     # Without a harness.toml, can-fail says "not measured" on any other stop.
-    assert "not measured" in run("can-fail", repo, {"hook_event_name": "Stop"}).stdout
+    assert (
+        "not measured"
+        in run("can-fail", repo, edits(tmp_path, repo, "pricing.py")).stdout
+    )
     assert run("can-fail", repo, call).stdout == ""
