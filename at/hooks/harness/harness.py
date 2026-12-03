@@ -108,12 +108,9 @@ def rules(call, settings, _path):
 
 # copies: Stop. jscpd reports clones the branch adds, in any format it reads.
 def copies(call, settings, path):
-    edited = session_edits(call)
-    if not edited:
-        return
-    base = base_ref(settings)
+    edited, base = scope(call, settings, path, "copies")
     if not base:
-        return warn(f"copies not measured: no base branch. Set base in {path}")
+        return
     report = Path(tempfile.mkdtemp(prefix="harness-jscpd-"))
     try:
         found = run_jscpd(base, settings, report)
@@ -151,6 +148,17 @@ def run_jscpd(base, settings, report):
         "--min-lines",
         settings.get("min_lines", 4),
     )
+
+
+def scope(call, settings, path, check):
+    """The files this session edited and the base branch, or no base when the check must not run."""
+    edited = session_edits(call)
+    if not edited:
+        return edited, None
+    base = base_ref(settings)
+    if not base:
+        warn(f"{check} not measured: no base branch. Set base in {path}")
+    return edited, base
 
 
 def session_edits(call):
@@ -302,12 +310,9 @@ def unready(settings, path):
 
 
 def can_fail(call, settings, path):
-    edited = session_edits(call)
-    if not edited:
-        return
-    base = base_ref(settings)
+    edited, base = scope(call, settings, path, "can-fail")
     if not base:
-        return warn(f"can-fail not measured: no base branch. Set base in {path}")
+        return
     copy = snapshot(base, settings)
     home = os.getcwd()
     try:

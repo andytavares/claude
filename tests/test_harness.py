@@ -56,6 +56,26 @@ def configure(home, repo, text):
     (directory / "harness.toml").write_text(text)
 
 
+def pricing_repo(tmp_path, check):
+    """A repo with pricing.py and a test of it, set up for can-fail."""
+    repo = make_repo(tmp_path)
+    configure(
+        tmp_path,
+        repo,
+        'test = "python3 checks/pricing_check.py"\ntests = ["checks/*"]\n',
+    )
+    write_pricing(repo, check)
+    return repo
+
+
+def write_pricing(repo, check):
+    (repo / "checks").mkdir()
+    (repo / "pricing.py").write_text(SOURCE)
+    (repo / "checks/pricing_check.py").write_text(
+        "import sys; sys.path.insert(0, '.')\n" + check
+    )
+
+
 def run(check, repo, call):
     home = repo.parent
     env = {**os.environ, "HOME": str(home)}
@@ -203,17 +223,7 @@ def test_can_fail_reports_not_measured_when_tests_fail_on_current_code(tmp_path)
 
 
 def test_can_fail_blocks_weak_test_and_leaves_tree_unchanged(tmp_path):
-    repo = make_repo(tmp_path)
-    configure(
-        tmp_path,
-        repo,
-        'test = "python3 checks/pricing_check.py"\ntests = ["checks/*"]\n',
-    )
-    (repo / "checks").mkdir()
-    (repo / "pricing.py").write_text(SOURCE)
-    (repo / "checks/pricing_check.py").write_text(
-        "import sys; sys.path.insert(0, '.')\n" + WEAK
-    )
+    repo = pricing_repo(tmp_path, WEAK)
     done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert done.returncode == 2
     assert "planted bugs passed" in done.stderr
@@ -222,17 +232,7 @@ def test_can_fail_blocks_weak_test_and_leaves_tree_unchanged(tmp_path):
 
 
 def test_can_fail_passes_boundary_tests(tmp_path):
-    repo = make_repo(tmp_path)
-    configure(
-        tmp_path,
-        repo,
-        'test = "python3 checks/pricing_check.py"\ntests = ["checks/*"]\n',
-    )
-    (repo / "checks").mkdir()
-    (repo / "pricing.py").write_text(SOURCE)
-    (repo / "checks/pricing_check.py").write_text(
-        "import sys; sys.path.insert(0, '.')\n" + STRONG
-    )
+    repo = pricing_repo(tmp_path, STRONG)
     assert run("can-fail", repo, edits(tmp_path, repo, "pricing.py")).returncode == 0
 
 
@@ -336,27 +336,13 @@ def test_can_fail_copies_ignored_files_the_tests_need(tmp_path):
     )
     (repo / ".gitignore").write_text("local.env\n")
     (repo / "local.env").write_text("KEY=1\n")
-    (repo / "checks").mkdir()
-    (repo / "pricing.py").write_text(SOURCE)
-    (repo / "checks/pricing_check.py").write_text(
-        "import sys; sys.path.insert(0, '.')\n" + STRONG
-    )
+    write_pricing(repo, STRONG)
     done = run("can-fail", repo, edits(tmp_path, repo, "pricing.py"))
     assert (done.returncode, done.stdout) == (0, "")
 
 
 def test_gates_write_no_file_into_the_repo(tmp_path):
-    repo = make_repo(tmp_path)
-    configure(
-        tmp_path,
-        repo,
-        'test = "python3 checks/pricing_check.py"\ntests = ["checks/*"]\n',
-    )
-    (repo / "checks").mkdir()
-    (repo / "pricing.py").write_text(SOURCE)
-    (repo / "checks/pricing_check.py").write_text(
-        "import sys; sys.path.insert(0, '.')\n" + WEAK
-    )
+    repo = pricing_repo(tmp_path, WEAK)
     before = git(repo, "status", "--short", "--ignored")
     for check in ("copies", "can-fail"):
         run(check, repo, edits(tmp_path, repo, "pricing.py"))
