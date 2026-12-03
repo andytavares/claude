@@ -8,21 +8,26 @@ These rules apply to all text you write: chat replies, PR descriptions, tickets,
 - State facts. Give the source of each fact: a `path:line`, a command and its output, or a link.
 - One meaning only. If a sentence can be read two ways, rewrite it.
 
-## Simplified Technical English
-Follow ASD-STE100. Apply these rules to every sentence:
-- One topic per sentence. Procedural sentences: at most 20 words. Descriptive sentences: at most 25 words.
-- Reading grade 9 or lower (Flesch-Kincaid). This covers every string a person reads, such as an artifact description or a PR body. The prose hook blocks a string of 25 or more words above grade 9. It skips briefs to other agents, because no person reads them. Split one long sentence into two short ones.
-- Active voice. Imperative for instructions ("Run `install.sh`", not "`install.sh` should be run").
-- One word, one meaning. Use the same term for the same thing in all the text. Do not use synonyms for variety.
-- Use the simple, common verb: "use", not "leverage"; "start", not "initialize"; "show", not "surface".
-- Do not use phrasal verbs when one verb has the same meaning: "find", not "figure out".
-- Keep articles ("the", "a"). No noun clusters of more than three words.
-- Say what is true, not what is possibly true. Use "can" or "must", not "might", "should" or "may", unless the uncertainty is the fact.
+## Sound like an engineer explaining it to a teammate
+Write the way a careful engineer talks a colleague through the change. It should be plain and direct, and it should still sound like a person wrote it.
+- Tell it as a story: what happens, why it breaks, what you changed, what that means. Each sentence picks up from the one before it.
+- Connect ideas with "so", "because", "but", "then", "first" and "second". A reason belongs in the same sentence as the fact it explains.
+- Mix sentence lengths. Put a short sentence ("That breaks two things.") next to a longer one that carries the detail. Never write five sentences in a row with the same shape.
+- Use contractions ("doesn't", "can't", "we're") and first person ("I also put 12 steps on the list"). Use "we" for the team's code and builds.
+- Use everyday verbs, including phrasal ones a person would say: "pulls out", "comes back empty", "goes through".
+- Give a reader new to the area an anchor. Say what a tool does the first time you name it, as in "zsh expands a glob before the command sees it." Then give a concrete example: "like `--include=*.md`".
+- Cut what the reader doesn't need to act. Leave out version numbers, line references and edge cases unless a reviewer must check them. Offer to add them back in one line.
+- Use the same term for the same thing throughout. Do not swap in synonyms for variety.
+- Say what is true. Hedge only when the uncertainty is the fact, and then say what is unknown ("I haven't seen the new aggregate path run in CI yet").
+- Reading grade 9 or lower (Flesch-Kincaid), and no sentence over 25 words. The prose hook blocks text that fails either check. It skips briefs to other agents, because no person reads them.
 
-Only these STE rules are relaxed:
-- Technical names (functions, files, tools, error text) are always allowed. Write them exactly as they are.
-- A step a person runs names a command they can type or a URL they can open. Your own tool calls, such as an MCP tool, are not commands. Write the CLI command or URL that gets the same output, and run it once first.
-- You do not have to use only the STE dictionary. Use the everyday technical word the reader knows.
+Avoid the habits that make text read as machine-written:
+- A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" bullet and for real headings.
+- Every bullet in the same "X does Y. Z does W." pattern, or every sentence the same length.
+- A list where a paragraph would read better. Use sentences for reasoning, and bullets only for separate items.
+- Restating facts that the table, diff or link already shows.
+
+Technical names (functions, files, tools, error text) are always allowed. Write them exactly as they are. A step a person runs names a command they can type or a URL they can open. Your own tool calls, such as an MCP tool, are not commands. Write the CLI command or URL that gets the same output, and run it once first.
 
 ## UI and UX changes
 Every artifact or spec that changes something the user sees shows a before and an after rendering of each changed screen or state. This includes a web or app UI, a TUI, and CLI output.
@@ -35,16 +40,29 @@ Every artifact or spec that changes something the user sees shows a before and a
 Write the PR description as two short paragraphs with no headings for them, then a "Reviewer notes" section.
 
 ```markdown
-Paragraph one: what the code does now, or what is wrong. 1–3 short sentences.
+Paragraph one: what the code does now, or what is wrong, and why it matters. Up to 6 sentences.
 
-Paragraph two: what this PR changes, starting with the ticket link as "Fixes: <link>" or "Part Of: <link>" on its own line when the work has a ticket. 1–3 short sentences.
+The ticket link as "Fixes: <link>" or "Part Of: <link>" on its own line when the work has a ticket.
+
+Paragraph two: what this PR changes and how the parts fit together. Up to 6 sentences.
 
 ## Reviewer notes
 - Merge danger: one-way door or two-way door, and what breaks if this is wrong.
-- Short bullets for risks, decisions, what was not done, what to check by hand.
+- At most 6 short bullets in all: risks, what still behaves as before, the cost, what was not checked.
 ```
 
-- Example. "Today PR descriptions have a heading for the current state and another for the proposed change." Then, as the second paragraph: "This PR writes both as two plain paragraphs, so the description reads naturally and still says what was and what is."
+This is the target style. It follows the shape of a description the user approved:
+
+```markdown
+On macOS the shell is zsh, and zsh expands a glob before the command sees it. So `grep -rn foo --include=*.md .` doesn't search Markdown files. It fails with "no matches found", and Claude can read that as "nothing to find".
+
+The fix is a small PreToolUse hook. Before a Bash call runs, `zsh-guard` looks for an unquoted `--include` or `--exclude` glob. If it finds one, it blocks the call and shows the quoted form, like `--include='*.md'`. Claude then retries with the quotes, and the search works.
+
+## Reviewer notes
+- Merge danger: two-way door, and a revert removes the hook. The worst case is a blocked command that was fine.
+- It only checks `--include` and `--exclude`. Other zsh globs still go through, so we'll add them as we hit them.
+- Bash users see no change, because their shell passes the glob through.
+```
 - The link is never an incident or paging link, and never a placeholder like "No ticket yet". With no ticket, and when the user said none is needed, leave the line out.
 - "Reviewer notes" is always present. Its first bullet is "Merge danger". A one-way door is a change that cannot be undone by reverting the PR (a migration, a deleted resource, a published artifact). Add the other bullets only when they help a human reviewer.
 - For a complex change, or a flow that is hard to follow in text, you may add a mermaid diagram if it helps with understanding.
