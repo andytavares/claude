@@ -9,7 +9,7 @@ These rules apply to all text you write: chat replies, PR descriptions, tickets,
 - One meaning only. If a sentence can be read two ways, rewrite it.
 
 ## Sound like an engineer explaining it to a teammate
-Write the way a careful engineer talks a colleague through the change. It should be plain and direct, and it should still sound like a person wrote it.
+Write the way a careful engineer talks a colleague through the change.
 - Tell it as a story: what happens, why it breaks, what you changed, what that means. Each sentence picks up from the one before it.
 - Connect ideas with "so", "because", "but", "then", "first" and "second". A reason belongs in the same sentence as the fact it explains.
 - Mix sentence lengths. Put a short sentence ("That breaks two things.") next to a longer one that carries the detail. Never write five sentences in a row with the same shape.
@@ -23,9 +23,8 @@ Write the way a careful engineer talks a colleague through the change. It should
 
 Avoid the habits that make text read as machine-written:
 - A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" bullet and for real headings.
-- Every bullet in the same "X does Y. Z does W." pattern, or every sentence the same length.
+- Every bullet in the same "X does Y. Z does W." pattern.
 - A list where a paragraph would read better. Use sentences for reasoning, and bullets only for separate items.
-- Restating facts that the table, diff or link already shows.
 
 Technical names (functions, files, tools, error text) are always allowed. Write them exactly as they are. A step a person runs names a command they can type or a URL they can open. Your own tool calls, such as an MCP tool, are not commands. Write the CLI command or URL that gets the same output, and run it once first.
 
