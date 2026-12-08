@@ -1,0 +1,41 @@
+README.md
+  s_9956ae137dbc83::t_828f1faae619fd 138-139,148
+tests/conftest.py
+  s_9956ae137dbc83::t_f6c3f5bc4a9e9e 1-71
+tests/hook_run.py
+  s_9956ae137dbc83::t_5e5ca2c104cb27 6,14
+tests/setup_runtime.sh
+  s_9956ae137dbc83::t_5370668d3dad47 1-34
+tests/test_check_refs.py
+  s_9956ae137dbc83::t_ce6ec6c02d3bf3 5-6,11-13,18-20,33
+tests/test_gate.py
+  s_9956ae137dbc83::t_42f627e01d5d21 8,27-32,64
+tests/test_harness.py
+  s_9956ae137dbc83::t_fdf0f7d1c3f763 7-9,27-32,59,94,244-245,247-248,254-259
+tests/test_hooks_json.py
+  s_9956ae137dbc83::t_5a11244f278cda 6-7,37-39,57
+tests/test_pr_checks.py
+  s_9956ae137dbc83::t_05f7e719dfad50 6,69,154
+tests/test_reviewer.py
+  s_9956ae137dbc83::t_8fee8132e6a7ad 4,46,65-69,77-79,89-95,110-112,121-126,128-131,138-140,152-154,163-165
+tests/test_ship_preflight.py
+  s_9956ae137dbc83::t_9d2c25e227d454 7,40
+tests/test_zsh_guard.py
+  s_9956ae137dbc83::t_85c3f20d0d07c2 7,12,20,36-37,52-53,74-75,80-81,85-86,89-90,95,97-99,103-105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80016ff154326b44decb6c68f006ad1e0e996318",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
