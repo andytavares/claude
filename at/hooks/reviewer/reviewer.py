@@ -29,7 +29,11 @@ Set ok to true if you find nothing, with an empty reason. Otherwise set ok to fa
 def base_revision(root):
     """The merge-base with the remote default branch, or HEAD when the repo has no remote."""
     picked = subprocess.run(
-        ["bash", str(DEFAULT_BRANCH)], cwd=root, capture_output=True, text=True, check=False
+        ["bash", str(DEFAULT_BRANCH)],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if picked.returncode != 0:
         return "HEAD"
@@ -37,8 +41,16 @@ def base_revision(root):
 
 
 def diff_of(files, root):
-    tracked = [name for name in files if git(root, "ls-files", "--error-unmatch", name) is not None]
-    text = (git(root, "diff", base_revision(root), "--", *tracked) or "") if tracked else ""
+    tracked = [
+        name
+        for name in files
+        if git(root, "ls-files", "--error-unmatch", name) is not None
+    ]
+    text = (
+        (git(root, "diff", base_revision(root), "--", *tracked) or "")
+        if tracked
+        else ""
+    )
     for name in files:
         if name not in tracked:
             text += f"\nnew file {name}\n{(root / name).read_text(errors='replace')}"
@@ -48,17 +60,36 @@ def diff_of(files, root):
 def review(diff):
     """The reviewer's verdict, or a reason the review could not run."""
     command = [
-        "claude", "-p", PROMPT, "--output-format", "json", "--json-schema", json.dumps(VERDICT),
-        "--tools", "", "--settings", json.dumps({"disableAllHooks": True}), "--no-session-persistence",
+        "claude",
+        "-p",
+        PROMPT,
+        "--output-format",
+        "json",
+        "--json-schema",
+        json.dumps(VERDICT),
+        "--tools",
+        "",
+        "--settings",
+        json.dumps({"disableAllHooks": True}),
+        "--no-session-persistence",
     ]
     try:
-        done = subprocess.run(command, input=diff, capture_output=True, text=True, check=False, timeout=280)
+        done = subprocess.run(
+            command,
+            input=diff,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=280,
+        )
         answer = json.loads(done.stdout)
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as error:
         return None, str(error) or type(error).__name__
     verdict = answer.get("structured_output") if isinstance(answer, dict) else None
     if not verdict:
-        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[:200]
+        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[
+            :200
+        ]
     return verdict, None
 
 
