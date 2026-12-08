@@ -1,0 +1,27 @@
+tests/test_install.sh
+  s_9956ae137dbc83::t_f622ebdd5309ad 15,17-19,42,44,85,90-91,97,101,103-105,112,119-121,151,162,174,185,191-193,208,212-213,215,276-285,290,310
+tests/test_default_branch.sh
+  s_9956ae137dbc83::t_becb686dcebf04 13-15,17-24,30,34,39,45-48,50-58
+tests/test_glossary_path.sh
+  s_9956ae137dbc83::t_89f14e28e05a5f 13,15-16,25,29,33,37,46,48-49,53-55,61,68,77-85,87
+tests/test_run.sh
+  s_9956ae137dbc83::t_6331f5d3c6a252 8,10,16-17,20-23,25-26,30,34-36,41-44,50-54,64-70,75,77-84,86-94,98-100,103-104,110-111,113,115
+tests/test_sync.sh
+  s_9956ae137dbc83::t_084f07309282fe 15-17,19-25,31-32,36-38,47,49,55-57,59,68,77,84,86,91-93,97-100,102
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "65d2577e34eb114fb082678684dc78626be7e5a4",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
