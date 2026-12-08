@@ -84,6 +84,11 @@ def test_short_unverified_label_is_blocked():
     assert "[UNVERIFIED INFORMATION]" in done.stderr
 
 
+def test_labels_and_steps_inside_inline_code_are_mentions():
+    body = GOOD_BODY + "It blocks the short `[UNVERIFIED]` label and ` - [ ] steps`.\n"
+    assert run_hook(heredoc_create(body)).returncode == 0
+
+
 def test_body_file_is_read(tmp_path):
     (tmp_path / "body.md").write_text(
         GOOD_BODY + "- [ ] Run the Go tests on a laptop.\n"

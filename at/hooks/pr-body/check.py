@@ -23,6 +23,8 @@ UNCHECKED = re.compile(r"(?:^|\s)(?:[-*+]|\d+\.)\s+\[ \]\s+([^\n]*)")
 FULL_LABEL = "[UNVERIFIED INFORMATION]"
 MERGE_DANGER = re.compile(r"Merge danger:([^\n]*)")
 BREAKING_VERDICT = re.compile(r"BREAKING|[Nn]ot breaking")
+# Text in inline code names a label or step; it does not use one.
+INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 
 def body_file(command):
@@ -80,7 +82,7 @@ def main():
     if hook.get("tool_name") != "Bash":
         return 0
     body = pr_body(hook.get("tool_input", {}).get("command", ""))
-    found = body_problems(body) if body is not None else []
+    found = body_problems(INLINE_CODE.sub("", body)) if body is not None else []
     if found:
         print("\n".join(found), file=sys.stderr)
         return 2
