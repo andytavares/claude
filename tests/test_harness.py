@@ -1,9 +1,11 @@
 import importlib.util
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
+from conftest import sealed_env
 
 HARNESS = Path(__file__).parent.parent / "at/hooks/harness/harness.py"
 spec = importlib.util.spec_from_file_location("harness", HARNESS)
@@ -22,7 +24,12 @@ STRONG = "from pricing import total\nassert total([60, 40], 5) == 100\nassert to
 
 def git(repo, *args):
     done = subprocess.run(
-        ["git", *args], cwd=repo, capture_output=True, text=True, check=True
+        ["git", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=sealed_env(repo),
     )
     return done.stdout
 
@@ -49,7 +56,7 @@ def configure(home, repo, text):
         capture_output=True,
         text=True,
         check=False,
-        env={**os.environ, "HOME": str(home)},
+        env=sealed_env(home),
     )
     directory = Path(found.stdout.strip())
     directory.mkdir(parents=True, exist_ok=True)
@@ -77,8 +84,6 @@ def write_pricing(repo, check):
 
 
 def run(check, repo, call):
-    home = repo.parent
-    env = {**os.environ, "HOME": str(home)}
     return subprocess.run(
         [sys.executable, str(HARNESS), check],
         cwd=repo,
@@ -86,7 +91,7 @@ def run(check, repo, call):
         capture_output=True,
         text=True,
         check=False,
-        env=env,
+        env=sealed_env(repo.parent),
     )
 
 
@@ -236,23 +241,22 @@ def test_can_fail_passes_boundary_tests(tmp_path):
     assert run("can-fail", repo, edits(tmp_path, repo, "pricing.py")).returncode == 0
 
 
-def test_every_check_skips_a_repeat_stop(tmp_path):
+@pytest.mark.parametrize("check", ["copies", "can-fail", "prose"])
+def test_every_check_skips_a_repeat_stop(tmp_path, check):
     repo = make_repo(tmp_path)
-    for check in ("copies", "can-fail", "prose"):
-        assert (
-            run(
-                check,
-                repo,
-                {"hook_event_name": "Stop", "stop_hook_active": True},
-            ).stdout
-            == ""
-        )
+    call = {"hook_event_name": "Stop", "stop_hook_active": True}
+    assert run(check, repo, call).stdout == ""
 
 
 def test_copies_reports_not_measured_without_npx(tmp_path):
     repo = make_repo(tmp_path)
     (repo / "pricing.py").write_text(SOURCE)
-    env = {"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"}
+    without_node = {
+        name: value
+        for name, value in sealed_env(tmp_path).items()
+        if name != "AT_NODE_PACKAGE"
+    }
+    env = {**without_node, "PATH": "/usr/bin:/bin"}
     call = json.dumps(edits(tmp_path, repo, "pricing.py"))
     done = subprocess.run(
         [sys.executable, str(HARNESS), "copies"],

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import sealed_env
 
 GATE = Path(__file__).parent.parent / "at/hooks/clean-gate/gate.py"
 
@@ -23,7 +24,12 @@ def func(lang, name, lines):
 
 def git(repo, *args):
     done = subprocess.run(
-        ["git", *args], cwd=repo, capture_output=True, text=True, check=True
+        ["git", *args],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+        env=sealed_env(repo),
     )
     return done.stdout
 
@@ -55,6 +61,7 @@ def run_gate(cwd, stdin, *args):
         capture_output=True,
         text=True,
         check=False,
+        env=sealed_env(cwd),
     )
 
 

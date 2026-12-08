@@ -2,16 +2,22 @@ import subprocess
 import sys
 from pathlib import Path
 
+from conftest import sealed_env
+
 SCRIPT = Path(__file__).parent.parent / "at/skills/research/check_refs.py"
 
 
 def repo(tmp_path):
-    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "init", "-q"], cwd=tmp_path, check=True, env=sealed_env(tmp_path)
+    )
     (tmp_path / "src").mkdir()
     (tmp_path / "src/cart.py").write_text(
         "def total(items):\n    return sum(items)\n\n\ndef tax(amount):\n    return amount\n"
     )
-    subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(
+        ["git", "add", "-A"], cwd=tmp_path, check=True, env=sealed_env(tmp_path)
+    )
     return tmp_path
 
 
@@ -24,6 +30,7 @@ def check(root, text):
         capture_output=True,
         text=True,
         check=False,
+        env=sealed_env(root),
     )
 
 

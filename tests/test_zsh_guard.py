@@ -1,15 +1,15 @@
 import json
-import os
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from conftest import sealed_env
 
 GUARD = Path(__file__).parent.parent / "at/hooks/zsh-guard/guard.py"
 
 
-def run_guard(command, tool_name="Bash", shell="/bin/zsh", code_shell=None):
+def run_guard(home, command, tool_name="Bash", shell="/bin/zsh", code_shell=None):
     hook = json.dumps({"tool_name": tool_name, "tool_input": {"command": command}})
     return subprocess.run(
         [sys.executable, str(GUARD)],
@@ -17,7 +17,7 @@ def run_guard(command, tool_name="Bash", shell="/bin/zsh", code_shell=None):
         capture_output=True,
         text=True,
         env={
-            **{k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_SHELL"},
+            **sealed_env(home),
             "SHELL": shell,
             **({"CLAUDE_CODE_SHELL": code_shell} if code_shell else {}),
         },
@@ -33,8 +33,8 @@ def run_guard(command, tool_name="Bash", shell="/bin/zsh", code_shell=None):
         "cd docs && grep -rln --include=*.py TODO",
     ],
 )
-def test_unquoted_include_glob_is_blocked(command):
-    done = run_guard(command)
+def test_unquoted_include_glob_is_blocked(tmp_path, command):
+    done = run_guard(tmp_path, command)
     assert done.returncode == 2
     assert "--include='*.md'" in done.stderr
 
@@ -49,8 +49,8 @@ def test_unquoted_include_glob_is_blocked(command):
         "if true; then\n  $c\nfi",
     ],
 )
-def test_variable_as_command_is_blocked(command):
-    done = run_guard(command)
+def test_variable_as_command_is_blocked(tmp_path, command):
+    done = run_guard(tmp_path, command)
     assert done.returncode == 2
     assert "${=var}" in done.stderr
 
@@ -71,33 +71,37 @@ def test_variable_as_command_is_blocked(command):
         "x=$HOME/bin; ls $x",
     ],
 )
-def test_safe_command_passes(command):
-    done = run_guard(command)
+def test_safe_command_passes(tmp_path, command):
+    done = run_guard(tmp_path, command)
     assert done.returncode == 0, done.stderr
     assert done.stderr == ""
 
 
-def test_code_after_heredoc_is_still_checked():
-    done = run_guard("cat << EOF\nhello\nEOF\n$c")
+def test_code_after_heredoc_is_still_checked(tmp_path):
+    done = run_guard(tmp_path, "cat << EOF\nhello\nEOF\n$c")
     assert done.returncode == 2
 
 
-def test_non_bash_input_passes():
-    assert run_guard("$c", tool_name="Read").returncode == 0
+def test_non_bash_input_passes(tmp_path):
+    assert run_guard(tmp_path, "$c", tool_name="Read").returncode == 0
 
 
-def test_bash_users_are_not_blocked():
-    done = run_guard("$cmd --help", shell="/bin/bash")
+def test_bash_users_are_not_blocked(tmp_path):
+    done = run_guard(tmp_path, "$cmd --help", shell="/bin/bash")
     assert done.returncode == 0
     assert done.stderr == ""
 
 
-def test_claude_code_shell_overrides_shell():
+def test_claude_code_shell_overrides_shell(tmp_path):
     assert (
-        run_guard("$cmd --help", shell="/bin/zsh", code_shell="/bin/bash").returncode
+        run_guard(
+            tmp_path, "$cmd --help", shell="/bin/zsh", code_shell="/bin/bash"
+        ).returncode
         == 0
     )
     assert (
-        run_guard("$cmd --help", shell="/bin/bash", code_shell="/bin/zsh").returncode
+        run_guard(
+            tmp_path, "$cmd --help", shell="/bin/bash", code_shell="/bin/zsh"
+        ).returncode
         == 2
     )

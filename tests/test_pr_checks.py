@@ -1,9 +1,9 @@
 import json
-import os
 import time
 from pathlib import Path
 
 import pytest
+from conftest import sealed_env
 from hook_run import run_stop_hook
 
 HOOK = Path(__file__).parent.parent / "at/hooks/pr-checks/pr_checks.py"
@@ -66,7 +66,7 @@ def fake_gh(tmp_path, checks, exit_code=0, ci=None, required=None):
         f'case "$*" in pr*) exit {exit_code} ;; esac\n'
     )
     script.chmod(0o755)
-    env = {**os.environ, "PATH": f"{script.parent}:{os.environ['PATH']}"}
+    env = sealed_env(tmp_path, script.parent)
     return {**env, "CLAUDE_PLUGIN_DATA": str(tmp_path / "data")}
 
 
@@ -151,7 +151,7 @@ def test_blocks_when_gh_reports_no_checks_yet_in_a_repo_with_ci(tmp_path, ci):
 
 
 def test_lets_the_stop_through_when_gh_is_not_installed(tmp_path):
-    env = {**os.environ, "PATH": str(tmp_path)}
+    env = {**sealed_env(tmp_path), "PATH": str(tmp_path)}
     assert run_hook(transcript(tmp_path, *CREATED), env) is None
 
 
