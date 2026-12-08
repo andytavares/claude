@@ -25,6 +25,21 @@ PROMPT = """You review a code change for needless complexity. You did not write 
 For each change ask one question: can the same behavior ship with less code? Look for a new function or type with one caller, a wrapper that only forwards, an option nobody passes, a helper that the diff shows already exists, and handling for input that cannot occur.
 Set ok to true if you find nothing, with an empty reason. Otherwise set ok to false. The reason has at most 5 lines, each one path:line - what to delete or reuse - why."""
 
+REVIEW_COMMAND = [
+    "claude",
+    "-p",
+    PROMPT,
+    "--output-format",
+    "json",
+    "--json-schema",
+    json.dumps(VERDICT),
+    "--tools",
+    "",
+    "--settings",
+    json.dumps({"disableAllHooks": True}),
+    "--no-session-persistence",
+]
+
 
 def base_revision(root):
     """The merge-base with the remote default branch, or HEAD when the repo has no remote."""
@@ -59,23 +74,9 @@ def diff_of(files, root):
 
 def review(diff):
     """The reviewer's verdict, or a reason the review could not run."""
-    command = [
-        "claude",
-        "-p",
-        PROMPT,
-        "--output-format",
-        "json",
-        "--json-schema",
-        json.dumps(VERDICT),
-        "--tools",
-        "",
-        "--settings",
-        json.dumps({"disableAllHooks": True}),
-        "--no-session-persistence",
-    ]
     try:
         done = subprocess.run(
-            command,
+            REVIEW_COMMAND,
             input=diff,
             capture_output=True,
             text=True,
