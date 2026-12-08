@@ -22,7 +22,7 @@ Write the way a careful engineer talks a colleague through the change.
 - Reading grade 9 or lower (Flesch-Kincaid), and no sentence over 25 words. The prose hook blocks text that fails either check. It skips briefs to other agents, because no person reads them.
 
 Avoid the habits that make text read as machine-written:
-- A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" bullet and for real headings.
+- A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" and "Not verified" bullets and for real headings.
 - Every bullet in the same "X does Y. Z does W." pattern.
 - A list where a paragraph would read better. Use sentences for reasoning, and bullets only for separate items.
 
@@ -46,8 +46,9 @@ The ticket link as "Fixes: <link>" or "Part Of: <link>" on its own line when the
 Paragraph two: what this PR changes and how the parts fit together. Up to 6 sentences.
 
 ## Reviewer notes
-- Merge danger: one-way door or two-way door, and what breaks if this is wrong.
-- At most 6 short bullets in all: risks, what still behaves as before, the cost, what was not checked.
+- Merge danger: one-way door or two-way door. Then BREAKING and what breaks, or "Not breaking" and why.
+- Not verified: each consumer, CI job or claim no linked run exercised, as `[UNVERIFIED INFORMATION]`. Or "none", with the run that proves it.
+- At most 6 short bullets in all: risks, what still behaves as before, the cost.
 ```
 
 This is the target style. It follows the shape of a description the user approved:
@@ -58,12 +59,13 @@ On macOS the shell is zsh, and zsh expands a glob before the command sees it. So
 The fix is a small PreToolUse hook. Before a Bash call runs, `zsh-guard` looks for an unquoted `--include` or `--exclude` glob. If it finds one, it blocks the call and shows the quoted form, like `--include='*.md'`. Claude then retries with the quotes, and the search works.
 
 ## Reviewer notes
-- Merge danger: two-way door, and a revert removes the hook. The worst case is a blocked command that was fine.
+- Merge danger: two-way door, and a revert removes the hook. Not breaking: the worst case is a blocked command that was fine.
+- Not verified: none. `pytest tests/test_zsh_guard.py` ran every blocked and allowed form.
 - It only checks `--include` and `--exclude`. Other zsh globs still go through, so we'll add them as we hit them.
 - Bash users see no change, because their shell passes the glob through.
 ```
 - The link is never an incident or paging link, and never a placeholder like "No ticket yet". With no ticket, and when the user said none is needed, leave the line out.
-- "Reviewer notes" is always present. Its first bullet is "Merge danger". A one-way door is a change that cannot be undone by reverting the PR (a migration, a deleted resource, a published artifact). Add the other bullets only when they help a human reviewer.
+- "Reviewer notes" is always present. Its first bullet is "Merge danger" and its second is "Not verified". The `pr-body` hook blocks a body without them. It also blocks an unchecked `- [ ]` step that is not labelled `[UNVERIFIED INFORMATION]`, because a test plan for the user to run hands off a check you can do yourself. A one-way door is a change that cannot be undone by reverting the PR (a migration, a deleted resource, a published artifact). Add the other bullets only when they help a human reviewer.
 - For a complex change, or a flow that is hard to follow in text, you may add a mermaid diagram if it helps with understanding.
 
 ## Tickets

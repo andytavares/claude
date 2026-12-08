@@ -9,6 +9,10 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+from shell import mask_quoted
 
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)(\w+)\1")
 UNQUOTED_GLOB = re.compile(r"--(?:include|exclude)=\S*\*")
@@ -35,12 +39,6 @@ def drop_heredoc_bodies(command):
         kept.append(line)
         delimiters = [match.group(2) for match in HEREDOC.finditer(line)]
     return "\n".join(kept)
-
-
-def mask_quoted(command):
-    """Replace quoted and escaped text with Q, so only shell code is left."""
-    pattern = r"'[^']*'|\"(?:\\.|[^\"\\])*\"|\\."
-    return re.sub(pattern, "Q", command, flags=re.DOTALL)
 
 
 def problem(command):

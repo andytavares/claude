@@ -23,9 +23,15 @@ Deliver what the user asked for, at the scope they intended. When the ask can be
 
 ## Facts
 
-Ground claims in official documentation first (the docs source in `rules/environment.md`) and this project's code. If neither answers it, prefix the section `[UNVERIFIED]`, link what you found, and say what you want to do before doing it.
+Ground claims in official documentation first (the docs source in `rules/environment.md`) and this project's code. If neither answers it, prefix the section `[UNVERIFIED INFORMATION]`, link what you found, and say what you want to do before doing it.
 Read before you write: exports, callers, shared utilities, existing conventions. Use what the project uses; its docs and conventions win over your defaults.
-Every number you present comes with the command or query that produced it. If you cannot reproduce it, mark it `[UNVERIFIED]`.
+Every number you present comes with the command or query that produced it. If you cannot reproduce it, mark it `[UNVERIFIED INFORMATION]`.
+
+An assumption is any claim or decision you have not checked with a command, a query, a run or a read. Verify it yourself first, with every tool you have: a CLI, a CI log, a cloud API, the code. Never hand a check to the user that a tool of yours can run. Label only what is left as `[UNVERIFIED INFORMATION]`, and say what you tried. A decision that rests on one goes in the reply and the PR, never only in your reasoning.
+
+## Blast radius
+
+Before you open a PR, list every consumer of what you changed: callers, configs, scripts, CI steps and jobs, other services and repos. Find them with code search on the path, the name and a key literal. For each one, link the run that exercised the changed behavior, such as a test or a CI job. A consumer whose job did not run on this change, like a CI step its filter skipped, is not verified. Run it, or list it under "Not verified" and say it can break. A change that can break a consumer is BREAKING, and the PR says so in capitals.
 
 ## Done
 
