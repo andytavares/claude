@@ -12,27 +12,30 @@ assert_eq() { [ "$1" = "$2" ] || fail "$3: expected '$2', got '$1'"; }
 assert_contains() { case "$1" in *"$2"*) ;; *) fail "output lacks '$2': $1" ;; esac; }
 assert_lacks() { case "$1" in *"$2"*) fail "output has '$2': $1" ;; esac; }
 
-# A bare remote, a clone to work in, and a second clone that pushes to main.
+new_test_dir() { mktemp -d "$WORK/test.XXXXXX"; }
+
+# In a new TEST_DIR: a bare remote on branch $1 (default main), a clone to work in, and a second clone that pushes.
 seed() {
-  rm -rf "$WORK/remote.git" "$WORK/work" "$WORK/other"
-  git init -q --bare -b main "$WORK/remote.git"
-  git clone -q "$WORK/remote.git" "$WORK/other" 2> /dev/null
-  git -C "$WORK/other" commit -q --allow-empty -m first
-  git -C "$WORK/other" push -q origin main
-  git clone -q "$WORK/remote.git" "$WORK/work"
+  local branch="${1:-main}"
+  TEST_DIR="$(new_test_dir)"
+  git init -q --bare -b "$branch" "$TEST_DIR/remote.git"
+  git clone -q "$TEST_DIR/remote.git" "$TEST_DIR/other" 2> /dev/null
+  git -C "$TEST_DIR/other" commit -q --allow-empty -m first
+  git -C "$TEST_DIR/other" push -q origin "$branch"
+  git clone -q "$TEST_DIR/remote.git" "$TEST_DIR/work"
 }
 
 push_main() {
   local age_seconds="$1" date
   date="$(($(date +%s) - age_seconds)) +0000"
-  GIT_COMMITTER_DATE="$date" git -C "$WORK/other" commit -q --allow-empty -m "main $age_seconds"
-  git -C "$WORK/other" push -q origin main
+  GIT_COMMITTER_DATE="$date" git -C "$TEST_DIR/other" commit -q --allow-empty -m "main $age_seconds"
+  git -C "$TEST_DIR/other" push -q origin main
 }
 
 feature_branch() {
-  git -C "$WORK/work" switch -q -c feat/x
-  git -C "$WORK/work" commit -q --allow-empty -m feature
-  git -C "$WORK/work" push -q -u origin feat/x 2> /dev/null
+  git -C "$TEST_DIR/work" switch -q -c feat/x
+  git -C "$TEST_DIR/work" commit -q --allow-empty -m feature
+  git -C "$TEST_DIR/work" push -q -u origin feat/x 2> /dev/null
 }
 
 run_sync() { (cd "$1" && bash "$SYNC"); }
@@ -41,20 +44,19 @@ test_main_is_pulled() {
   seed
   push_main 60
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_contains "$out" "pulled 1 commit(s) from origin/main"
-  assert_eq "$(git -C "$WORK/work" rev-parse HEAD)" "$(git -C "$WORK/other" rev-parse HEAD)" "main HEAD"
+  assert_eq "$(git -C "$TEST_DIR/work" rev-parse HEAD)" "$(git -C "$TEST_DIR/other" rev-parse HEAD)" "main HEAD"
 }
 
 test_feature_branch_is_pulled() {
   seed
   feature_branch
-  git clone -q -b feat/x "$WORK/remote.git" "$WORK/pusher"
-  git -C "$WORK/pusher" commit -q --allow-empty -m "teammate"
-  git -C "$WORK/pusher" push -q origin feat/x
-  rm -rf "$WORK/pusher"
+  git clone -q -b feat/x "$TEST_DIR/remote.git" "$TEST_DIR/pusher"
+  git -C "$TEST_DIR/pusher" commit -q --allow-empty -m "teammate"
+  git -C "$TEST_DIR/pusher" push -q origin feat/x
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_contains "$out" "pulled 1 commit(s) from origin/feat/x"
 }
 
@@ -63,7 +65,7 @@ test_stale_main_asks_for_merge() {
   feature_branch
   push_main $((4 * 3600))
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_contains "$out" "Merge origin/main into feat/x"
 }
 
@@ -72,36 +74,32 @@ test_fresh_main_does_not_ask_for_merge() {
   feature_branch
   push_main 3600
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_lacks "$out" "Merge"
 }
 
 test_diverged_branch_is_reported() {
   seed
   push_main 60
-  git -C "$WORK/work" commit -q --allow-empty -m local
+  git -C "$TEST_DIR/work" commit -q --allow-empty -m local
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_contains "$out" "cannot fast-forward"
 }
 
 test_outside_a_repo_is_silent() {
-  mkdir -p "$WORK/plain"
-  assert_eq "$(run_sync "$WORK/plain")" "" "output outside a repo"
+  local dir
+  dir="$(new_test_dir)"
+  assert_eq "$(run_sync "$dir")" "" "output outside a repo"
 }
 
 test_branch_is_pulled_without_a_default_branch() {
-  rm -rf "$WORK/remote.git" "$WORK/work" "$WORK/other"
-  git init -q --bare -b develop "$WORK/remote.git"
-  git clone -q "$WORK/remote.git" "$WORK/other" 2> /dev/null
-  git -C "$WORK/other" commit -q --allow-empty -m first
-  git -C "$WORK/other" push -q origin develop
-  git clone -q "$WORK/remote.git" "$WORK/work"
-  git -C "$WORK/work" remote set-head origin -d
-  git -C "$WORK/other" commit -q --allow-empty -m second
-  git -C "$WORK/other" push -q origin develop
+  seed develop
+  git -C "$TEST_DIR/work" remote set-head origin -d
+  git -C "$TEST_DIR/other" commit -q --allow-empty -m second
+  git -C "$TEST_DIR/other" push -q origin develop
   local out
-  out="$(run_sync "$WORK/work")"
+  out="$(run_sync "$TEST_DIR/work")"
   assert_contains "$out" "pulled 1 commit(s) from origin/develop"
 }
 

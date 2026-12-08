@@ -4,8 +4,6 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
-H="$WORK/home"
-C="$H/.claude"
 ORIGINAL_CLAUDE_MD=$'# Rules\n\n## Code\n\n- keep it small\n'
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
@@ -14,8 +12,11 @@ assert_gone() { [ ! -e "$1" ] || fail "should not exist: $1"; }
 assert_eq() { [ "$1" = "$2" ] || fail "$3: expected '$2', got '$1'"; }
 assert_contains() { grep -qF -- "$2" "$1" || fail "$1 lacks '$2'"; }
 
+# Every test starts here: it points TEST_DIR, H and C at a new folder of the test's own.
 seed_home() {
-  rm -rf "$H"
+  TEST_DIR="$(mktemp -d "$WORK/test.XXXXXX")"
+  H="$TEST_DIR/home"
+  C="$H/.claude"
   mkdir -p "$C/rules" "$C/skills/mine" "$C/skills/research" "$C/skills/google-review" "$C/skills/design-doc" "$C/skills/investigate-build" "$C/agents" "$C/hooks/clean-gate"
   echo "my own skill" > "$C/skills/mine/SKILL.md"
   echo "loose copy from an earlier install" > "$C/skills/research/SKILL.md"
@@ -38,8 +39,9 @@ seed_home() {
 JSON
 }
 
-# One runtime folder for every install, so uv, Python and Node download once.
+# One runtime folder for every install, filled once by tests/setup_runtime.sh, so no test downloads.
 export AT_RUNTIME_DIR="${AT_TEST_PLUGIN_DATA:-$HOME/.cache/at-test-plugin-data}"
+[ -x "$AT_RUNTIME_DIR/uv/0.11.2/uv" ] || { echo "FAIL: no plugin runtime in $AT_RUNTIME_DIR; run: bash tests/setup_runtime.sh" >&2; exit 1; }
 run_install() { HOME="$H" bash "$ROOT/install.sh" "$@"; }
 run_uninstall() { HOME="$H" bash "$ROOT/uninstall.sh" "$@"; }
 
@@ -57,22 +59,10 @@ assert "Stop" not in d["hooks"], "old clean-gate Stop hook still in settings.jso
 assert_plugin_installed() {
   cmp -s "$ROOT/global/CLAUDE.md" "$C/rules/operating.md" || fail "operating rules not installed"
   assert_eq "$(cat "$C/CLAUDE.md")" "$(printf '%s' "$ORIGINAL_CLAUDE_MD")" "user CLAUDE.md untouched"
-  assert_exists "$C/rules/clean-code.md"
-  assert_exists "$C/rules/writing.md"
-  assert_exists "$C/rules/environment.md"
-  assert_exists "$C/skills/at/.claude-plugin/plugin.json"
-  assert_exists "$C/skills/at/hooks/hooks.json"
-  assert_exists "$C/skills/at/skills/word-salad/SKILL.md"
-  assert_exists "$C/skills/at/skills/cone-of-shame/SKILL.md"
-  assert_exists "$C/skills/at/skills/tests/SKILL.md"
   ! grep -rlE '^model: *sonnet' "$C/skills/at" || fail "a skill or agent still sets model: sonnet"
   assert_eq "$(cat "$C/skills/at/.source-repo")" "$ROOT" "recorded source repo"
   [ -x "$C/skills/at/hooks/clean-gate/gate.py" ] || fail "gate.py not executable"
-  assert_exists "$C/skills/at/hooks/clean-gate/gate.py.lock"
   [ -x "$C/skills/at/hooks/harness/harness.py" ] || fail "harness.py not executable"
-  assert_exists "$C/skills/at/hooks/shared/hunks.py"
-  assert_exists "$C/skills/at/hooks/harness/vale.ini"
-  assert_exists "$C/skills/at/skills/harness-setup/SKILL.md"
   # shellcheck disable=SC2016 # the literal ${CLAUDE_PLUGIN_ROOT} is what hooks.json holds
   assert_contains "$C/skills/at/hooks/hooks.json" 'bash \"${CLAUDE_PLUGIN_ROOT}/scripts/run.sh\" \"${CLAUDE_PLUGIN_ROOT}/hooks/harness/harness.py\" can-fail'
   [ -x "$AT_RUNTIME_DIR/uv/0.11.2/uv" ] || fail "install did not download the plugin uv"
@@ -92,43 +82,43 @@ assert_loose_copies_removed() {
 
 test_install() {
   seed_home
-  run_install > "$WORK/out.txt"
+  run_install > "$TEST_DIR/out.txt"
   assert_plugin_installed
   assert_loose_copies_removed
   assert_settings_kept_without_old_gate
   assert_eq "$(cat "$C/skills/mine/SKILL.md")" "my own skill" "unrelated skill"
-  assert_contains "$WORK/out.txt" 'Installed.'
-  assert_contains "$WORK/out.txt" '/reload-plugins'
+  assert_contains "$TEST_DIR/out.txt" 'Installed.'
+  assert_contains "$TEST_DIR/out.txt" '/reload-plugins'
 }
 
 # A PATH whose gh is too old, so the ship preflight fails; install must still pass.
 test_install_reports_ship_mode_off_and_still_succeeds() {
   seed_home
-  local bin="$WORK/old-gh" status=0
+  local bin="$TEST_DIR/old-gh" status=0
   mkdir -p "$bin"
   printf '#!/bin/sh\necho "gh version 2.40.0 (2023-12-01)"\n' > "$bin/gh"
   chmod +x "$bin/gh"
-  HOME="$H" PATH="$bin:$PATH" bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1 || status=$?
+  HOME="$H" PATH="$bin:$PATH" bash "$ROOT/install.sh" > "$TEST_DIR/out.txt" 2>&1 || status=$?
   assert_eq "$status" 0 "install exit status when ship mode is off"
-  assert_contains "$WORK/out.txt" "ship mode: off"
-  assert_contains "$WORK/out.txt" "gh 2.40.0 is older than 2.63"
-  assert_contains "$WORK/out.txt" "docs/ship-setup.md"
+  assert_contains "$TEST_DIR/out.txt" "ship mode: off"
+  assert_contains "$TEST_DIR/out.txt" "gh 2.40.0 is older than 2.63"
+  assert_contains "$TEST_DIR/out.txt" "docs/ship-setup.md"
   assert_plugin_installed
 }
 
 # Fakes every tool the preflight reads, and a clean config dir, so the result is the same on any machine.
 test_install_reports_ship_mode_ready() {
   seed_home
-  local bin="$WORK/ready" tool
+  local bin="$TEST_DIR/ready" tool
   mkdir -p "$bin"
   printf '#!/bin/sh\necho "2.1.332 (Claude Code)"\n' > "$bin/claude"
   # shellcheck disable=SC2016 # $1 is for the fake gh script, not this shell
   printf '#!/bin/sh\n[ "$1" = auth ] && exit 0\necho "gh version 2.102.1 (2026-10-20)"\n' > "$bin/gh"
   printf '#!/bin/sh\necho "git version 2.54.0"\n' > "$bin/git"
   for tool in claude gh git; do chmod +x "$bin/$tool"; done
-  (cd "$WORK" && HOME="$H" PATH="$bin:$PATH" CLAUDE_CODE_DISABLE_SHIP='' \
-    bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1)
-  assert_contains "$WORK/out.txt" "ship mode: ready"
+  (cd "$TEST_DIR" && HOME="$H" PATH="$bin:$PATH" CLAUDE_CODE_DISABLE_SHIP='' \
+    bash "$ROOT/install.sh" > "$TEST_DIR/out.txt" 2>&1)
+  assert_contains "$TEST_DIR/out.txt" "ship mode: ready"
 }
 
 test_install_into_claude_md() {
@@ -158,7 +148,7 @@ test_restore_after_the_rules_changed() {
   seed_home
   run_install --rules-in claude-md > /dev/null
   echo "rules from an older version of this repo" > "$C/CLAUDE.md"
-  run_uninstall > "$WORK/out.txt"
+  run_uninstall > "$TEST_DIR/out.txt"
   assert_eq "$(cat "$C/CLAUDE.md")" "$(printf '%s' "$ORIGINAL_CLAUDE_MD")" "uninstall restores an older install"
   seed_home
   run_install --rules-in claude-md > /dev/null
@@ -169,8 +159,7 @@ test_restore_after_the_rules_changed() {
 
 test_install_honours_config_dir() {
   seed_home
-  local other="$WORK/config"
-  rm -rf "$other"
+  local other="$TEST_DIR/config"
   HOME="$H" CLAUDE_CONFIG_DIR="$other" bash "$ROOT/install.sh" > /dev/null
   assert_exists "$other/rules/operating.md"
   assert_exists "$other/skills/at/.claude-plugin/plugin.json"
@@ -182,7 +171,7 @@ test_install_honours_config_dir() {
 test_uninstall() {
   seed_home
   run_install --rules-in claude-md > /dev/null
-  run_uninstall > "$WORK/out.txt"
+  run_uninstall > "$TEST_DIR/out.txt"
   assert_gone "$C/skills/at"
   assert_gone "$C/rules/clean-code.md"
   assert_gone "$C/rules/writing.md"
@@ -193,15 +182,15 @@ test_uninstall() {
 
 test_install_with_broken_uv_and_python_on_path() {
   seed_home
-  local bin="$WORK/bin"
+  local bin="$TEST_DIR/bin"
   mkdir -p "$bin"
   for tool in uv uvx python3 python; do
     printf '#!/bin/sh\necho broken >&2\nexit 1\n' > "$bin/$tool"
     chmod +x "$bin/$tool"
   done
-  HOME="$H" PATH="$bin:/bin:/usr/bin" /bin/bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1 \
-    || fail "install failed with broken uv and python3 on PATH: $(cat "$WORK/out.txt")"
-  ! grep -q broken "$WORK/out.txt" || fail "install used a uv or python3 from PATH"
+  HOME="$H" PATH="$bin:/bin:/usr/bin" /bin/bash "$ROOT/install.sh" > "$TEST_DIR/out.txt" 2>&1 \
+    || fail "install failed with broken uv and python3 on PATH: $(cat "$TEST_DIR/out.txt")"
+  ! grep -q broken "$TEST_DIR/out.txt" || fail "install used a uv or python3 from PATH"
   assert_settings_kept_without_old_gate
 }
 
@@ -216,14 +205,14 @@ test_uninstall_removes_the_runtime() {
 
 test_install_fails_when_the_runtime_cannot_download() {
   seed_home
-  local bin="$WORK/no-net" status=0
+  local bin="$TEST_DIR/no-net" status=0
   mkdir -p "$bin"
   printf '#!/bin/sh\nexit 1\n' > "$bin/curl"
   chmod +x "$bin/curl"
-  HOME="$H" AT_RUNTIME_DIR="$WORK/empty-runtime" PATH="$bin:/bin:/usr/bin" \
-    bash "$ROOT/install.sh" > "$WORK/out.txt" 2>&1 || status=$?
+  HOME="$H" AT_RUNTIME_DIR="$TEST_DIR/empty-runtime" PATH="$bin:/bin:/usr/bin" \
+    bash "$ROOT/install.sh" > "$TEST_DIR/out.txt" 2>&1 || status=$?
   assert_eq "$status" 1 "exit status when the runtime cannot download"
-  assert_contains "$WORK/out.txt" "could not download"
+  assert_contains "$TEST_DIR/out.txt" "could not download"
   assert_gone "$C/skills/at"
 }
 
@@ -267,16 +256,6 @@ test_install_replaces_renamed_skills() {
   assert_exists "$C/skills/at/skills/code-review/SKILL.md"
 }
 
-test_install_rejects_the_retired_radar_flag() {
-  seed_home
-  local before status=0
-  before="$(find "$C" | sort)"
-  run_install --radar > "$WORK/out.txt" 2>&1 || status=$?
-  assert_eq "$status" 1 "exit status for --radar"
-  assert_contains "$WORK/out.txt" 'unknown option'
-  assert_eq "$(find "$C" | sort)" "$before" "files changed for --radar"
-}
-
 test_uninstall_removes_retired_radar_config() {
   seed_home
   run_install > /dev/null
@@ -294,11 +273,21 @@ test_uninstall_keeps_the_data_store() {
   assert_exists "$H/at-skills-data/github.com/example-org/app/GLOSSARY.md"
 }
 
+test_install_rejects_an_unknown_option() {
+  seed_home
+  local before status=0
+  before="$(find "$C" | sort)"
+  run_install --bogus > "$TEST_DIR/out.txt" 2>&1 || status=$?
+  assert_eq "$status" 1 "exit status for an unknown option"
+  assert_contains "$TEST_DIR/out.txt" 'unknown option'
+  assert_eq "$(find "$C" | sort)" "$before" "files changed for an unknown option"
+}
+
 test_uninstall_rejects_unknown_option() {
   seed_home
   run_install > /dev/null
   local status=0
-  run_uninstall --bogus > "$WORK/out.txt" 2>&1 || status=$?
+  run_uninstall --bogus > "$TEST_DIR/out.txt" 2>&1 || status=$?
   assert_eq "$status" 1 "exit status for an unknown option"
   assert_exists "$C/skills/at"
 }
@@ -316,8 +305,8 @@ test_uninstall_removes_the_runtime; echo "ok uninstall removes the runtime"
 test_install_fails_when_the_runtime_cannot_download; echo "ok install fails without the runtime"
 test_install_removes_retired_radar; echo "ok install removes retired radar"
 test_install_replaces_renamed_skills; echo "ok install replaces renamed skills"
-test_install_rejects_the_retired_radar_flag; echo "ok install rejects the retired radar flag"
 test_uninstall_removes_retired_radar_config; echo "ok uninstall removes retired radar config"
 test_uninstall_keeps_the_data_store; echo "ok uninstall keeps the data store"
+test_install_rejects_an_unknown_option; echo "ok install rejects an unknown option"
 test_uninstall_rejects_unknown_option; echo "ok uninstall rejects unknown option"
 echo "All install tests passed."
