@@ -28,7 +28,7 @@ If your repos need gitignored files such as `.env` to build, list them in a `.wo
 | `rules/environment.md` | `rules/` | Every session | Which tool provides each capability, and the fallback when none is present |
 | `rules/clean-code.md` | `rules/` | Every session | How to write code: reuse first, match the neighbours, small units, plain names, few comments |
 | `rules/writing.md` | `rules/` | Every session | How to write text: natural plain English, no extra words, the PR and ticket formats |
-| `at/` plugin | `skills/at/` | Skills on demand; hooks always | The skills below, the `at:worker` agent, the clean-gate hooks that check every edit, the quality gates in `hooks/harness` (rules, copies, can-fail, prose and a reviewer), the zsh-guard hook that blocks Bash commands zsh runs differently, the pr-checks hook that stops Claude from ending a turn while a PR it opened has checks running or red, and the sync hook that pulls at session start |
+| `at/` plugin | `skills/at/` | Skills on demand; hooks always | The skills below, the `at:worker` agent, the clean-gate hooks that check every edit, the quality gates in `hooks/harness` (rules, copies, can-fail, prose and a reviewer), the zsh-guard hook that blocks Bash commands zsh runs differently, the pr-body hook that checks each PR body, the pr-checks hook that stops Claude from ending a turn while a PR it opened has checks running or red, and the sync hook that pulls at session start |
 
 Claude can start `/at:survey`, `/at:diagnose`, `/at:explain`, `/at:code-review`, `/at:tests`, `/at:research` and `at:glossary` on its own when they fit. They are the skills other skills call, and a skill that has `disable-model-invocation` cannot be called by another skill. `/at:implement`, `/at:interview`, `/at:postmortem`, `/at:word-salad`, `/at:harness-setup` and `/at:cone-of-shame` run only when you type them.
 
@@ -84,6 +84,17 @@ The `at/hooks/pr-checks/pr_checks.py` Stop hook works with the GitHub CLI. It re
 When the branch rules require checks, the hook reads only those. A check that is not required cannot block the merge, so it cannot block the stop. An example is a Spacelift preview for a stack whose directory the PR deletes.
 
 The hook never waits for CodeQL checks. A repo with no CI has no Actions workflow of its own and no check or status on its default branch, other than CodeQL. There, the local check is the done check. The hook blocks the stop once a day for each such repo, so Claude asks once whether to add CI. It is silent on the other stops. It keeps the time of each ask in `no-ci-asked.json` in the plugin's data folder (`CLAUDE_PLUGIN_DATA`).
+
+## A PR body says what was not verified
+
+The `at/hooks/pr-body/check.py` hook reads the body of each PR that `gh` or `glab` creates or edits. It reads `--body` or `--body-file`. It blocks the call in four cases:
+
+- An unchecked `- [ ]` step has no `[UNVERIFIED INFORMATION]` label. That step hands the user a check Claude can run.
+- There is no "Merge danger:" bullet, or it says neither BREAKING nor "Not breaking".
+- There is no "Not verified:" bullet.
+- The body uses the short `[UNVERIFIED]` label.
+
+A call that writes no body goes through.
 
 ## Start from the latest code
 

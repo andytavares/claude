@@ -1,19 +1,19 @@
 # Runner controls
 
-Read the installed version of each tool before you set an option (`npm ls <name>`, `uv pip show <name>`). Options change between majors; then read that version's docs. Each item names the rule it enforces and the doc it came from. `[UNVERIFIED]` means no doc confirmed it.
+Read the installed version of each tool before you set an option (`npm ls <name>`, `uv pip show <name>`). Options change between majors; then read that version's docs. Each item names the rule it enforces and the doc it came from. `[UNVERIFIED INFORMATION]` means no doc confirmed it.
 
 ## pytest
 
 - **Shuffle and seed replay** (T-ALONE): pytest-randomly shuffles on install and prints `Using --randomly-seed=<n>`. Replay with `pytest -p randomly --randomly-seed=<n>`, or `--randomly-seed=last`. It also reseeds `random` before each test. Turn it off with `-p no:randomly`. https://github.com/pytest-dev/pytest-randomly
 - **Network block** (T-BOUNDARY): pytest-socket. Unit: `pytest --disable-socket`. Integration and E2E: `pytest --disable-socket --allow-hosts=127.0.0.1`. Put the flags in `addopts` in `pytest.ini` or `pyproject.toml`. `--force-enable-socket` and `@pytest.mark.enable_socket` undo the block; find them in the audit. https://github.com/miketheman/pytest-socket
 - **Mock and env restore** (T-CLEAN-SLATE): the `monkeypatch` fixture undoes `setattr`, `setenv` and `delenv` after each test. Use `tmp_path` for files. https://docs.pytest.org/en/stable/how-to/monkeypatch.html
-- **Fake time** (T-CONTROL-TIME): no core fixture. Use the project's library, such as `time-machine` or `freezegun`. [UNVERIFIED] options not checked.
-- **Retries off** (T-NO-RETRY): find `--reruns` and `@pytest.mark.flaky` (pytest-rerunfailures) in config and CI. [UNVERIFIED] flag names not checked in the official docs.
+- **Fake time** (T-CONTROL-TIME): no core fixture. Use the project's library, such as `time-machine` or `freezegun`. [UNVERIFIED INFORMATION] options not checked.
+- **Retries off** (T-NO-RETRY): find `--reruns` and `@pytest.mark.flaky` (pytest-rerunfailures) in config and CI. [UNVERIFIED INFORMATION] flag names not checked in the official docs.
 - **Lint** (T-READABLE, T-CAN-FAIL): ruff `[tool.ruff.lint] select = ["PT"]`. Rules include PT009, PT011, PT012, PT015, PT016, PT018, PT027. https://docs.astral.sh/ruff/rules/
 
 ## Vitest
 
-- **Shuffle and seed replay** (T-ALONE): `vitest run --sequence.shuffle --sequence.seed=<n>`, or `sequence: { shuffle: true }` in config. The seed defaults to `Date.now()`. Always pass `--sequence.seed` so the run has a known seed. [UNVERIFIED] whether Vitest prints the seed. https://vitest.dev/config/sequence
+- **Shuffle and seed replay** (T-ALONE): `vitest run --sequence.shuffle --sequence.seed=<n>`, or `sequence: { shuffle: true }` in config. The seed defaults to `Date.now()`. Always pass `--sequence.seed` so the run has a known seed. [UNVERIFIED INFORMATION] whether Vitest prints the seed. https://vitest.dev/config/sequence
 - **Network block** (T-BOUNDARY): Vitest has no socket block. Use MSW with unhandled requests as errors (see MSW).
 - **Mock, env and global restore** (T-CLEAN-SLATE): `test: { restoreMocks: true, unstubEnvs: true, unstubGlobals: true }`. https://vitest.dev/config/restoremocks, https://vitest.dev/config/unstubenvs, https://vitest.dev/config/unstubglobals
 - **Fake timers** (T-CONTROL-TIME): `vi.useFakeTimers()`, `vi.setSystemTime(date)`, config `fakeTimers.toFake`. https://vitest.dev/api/vi
@@ -25,7 +25,7 @@ Read the installed version of each tool before you set an option (`npm ls <name>
 - **Shuffle and seed replay** (T-ALONE): `jest --randomize --seed=<n>`. `--randomize` prints the seed. Config: `randomize: true` in the root config only. jest-circus runner only. https://jestjs.io/docs/cli#--randomize
 - **Mock restore** (T-CLEAN-SLATE): `restoreMocks: true` in config, or `--restoreMocks`. https://jestjs.io/docs/cli#--restoremocks
 - **Fake timers** (T-CONTROL-TIME): `fakeTimers: { enableGlobally: true }` in config. https://jestjs.io/docs/configuration#faketimers-object
-- **Retries off** (T-NO-RETRY): find `jest.retryTimes` in tests and setup files. [UNVERIFIED] not checked in the official docs.
+- **Retries off** (T-NO-RETRY): find `jest.retryTimes` in tests and setup files. [UNVERIFIED INFORMATION] not checked in the official docs.
 
 ## Testing Library
 

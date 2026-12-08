@@ -1,0 +1,91 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.9"
+# dependencies = []
+# ///
+"""PreToolUse hook: block a PR body that hands verification to the user or hides what was not verified."""
+
+import json
+import re
+import shlex
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
+from shell import mask_quoted
+
+PR_WRITE = re.compile(
+    r"(?:^|[;&|(\s])(?:gh\s+pr\s+(?:create|edit)|glab\s+mr\s+(?:create|update))\b"
+)
+BODY_FLAG = re.compile(r"\s(?:--body|-b|--description|-d)(?:[=\s]|$)")
+BODY_FILE_FLAGS = ("--body-file", "-F")
+UNCHECKED = re.compile(r"(?:^|\s)(?:[-*+]|\d+\.)\s+\[ \]\s+([^\n]*)")
+FULL_LABEL = "[UNVERIFIED INFORMATION]"
+MERGE_DANGER = re.compile(r"Merge danger:([^\n]*)")
+BREAKING_VERDICT = re.compile(r"BREAKING|[Nn]ot breaking")
+
+
+def body_file(command):
+    try:
+        words = shlex.split(command)
+    except ValueError:
+        return None
+    for index, word in enumerate(words[:-1]):
+        if word in BODY_FILE_FLAGS:
+            return words[index + 1]
+    for word in words:
+        if word.startswith("--body-file="):
+            return word.split("=", 1)[1]
+    return None
+
+
+def pr_body(command):
+    """The PR body this command writes, or None when it writes no body."""
+    code = mask_quoted(command)
+    if not PR_WRITE.search(code):
+        return None
+    path = body_file(command)
+    if path:
+        file = Path(path)
+        return file.read_text() if file.is_file() else None
+    return command if BODY_FLAG.search(code) else None
+
+
+def body_problems(body):
+    found = [
+        f"Unchecked step handed to the user: '{step.strip()}'. Run it yourself and report the result. "
+        f"If no tool you have can run it, start the line with {FULL_LABEL} and say what you tried."
+        for step in UNCHECKED.findall(body)
+        if FULL_LABEL not in step
+    ]
+    if re.search(r"\[UNVERIFIED\]", body):
+        found.append(f"Write the label in full as {FULL_LABEL}.")
+    danger = MERGE_DANGER.search(body)
+    if not danger:
+        found.append("Reviewer notes need a 'Merge danger:' bullet.")
+    elif not BREAKING_VERDICT.search(danger.group(1)):
+        found.append(
+            "'Merge danger:' must say BREAKING (and what breaks) or 'Not breaking' (and why)."
+        )
+    if "Not verified:" not in body:
+        found.append(
+            "Reviewer notes need a 'Not verified:' bullet: each consumer, CI job or claim "
+            "not exercised by a run you can link, or 'none' with the run that proves it."
+        )
+    return found
+
+
+def main():
+    hook = json.load(sys.stdin)
+    if hook.get("tool_name") != "Bash":
+        return 0
+    body = pr_body(hook.get("tool_input", {}).get("command", ""))
+    found = body_problems(body) if body is not None else []
+    if found:
+        print("\n".join(found), file=sys.stderr)
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
