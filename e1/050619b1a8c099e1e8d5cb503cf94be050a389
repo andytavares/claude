@@ -1,0 +1,19 @@
+at/hooks/reviewer/reviewer.py
+  s_9956ae137dbc83::t_705a00fa55540d 32-36,44-53,63-74,77-84,90-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e1050619b1a8c099e1e8d5cb503cf94be050a389",
+  "prompts": {},
+  "sessions": {
+    "s_9956ae137dbc83": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1439a669-564a-4535-9a10-b835f26889a5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
