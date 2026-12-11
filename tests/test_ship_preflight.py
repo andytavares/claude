@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from conftest import sealed_env
 
 SCRIPT = Path(__file__).parent.parent / "at/scripts/ship_preflight.py"
 READY = {
@@ -36,8 +37,8 @@ def run(tmp_path, settings=None, **env):
     if settings is not None:
         (config / "settings.json").write_text(json.dumps(settings))
     environment = {
+        **sealed_env(tmp_path),
         "PATH": f"{tmp_path / 'bin'}:/usr/bin:/bin",
-        "HOME": str(tmp_path),
         "CLAUDE_CONFIG_DIR": str(config),
         "SHIP_PREFLIGHT_SYSTEM": "Darwin",
         **env,

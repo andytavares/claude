@@ -25,11 +25,30 @@ PROMPT = """You review a code change for needless complexity. You did not write 
 For each change ask one question: can the same behavior ship with less code? Look for a new function or type with one caller, a wrapper that only forwards, an option nobody passes, a helper that the diff shows already exists, and handling for input that cannot occur.
 Set ok to true if you find nothing, with an empty reason. Otherwise set ok to false. The reason has at most 5 lines, each one path:line - what to delete or reuse - why."""
 
+REVIEW_COMMAND = [
+    "claude",
+    "-p",
+    PROMPT,
+    "--output-format",
+    "json",
+    "--json-schema",
+    json.dumps(VERDICT),
+    "--tools",
+    "",
+    "--settings",
+    json.dumps({"disableAllHooks": True}),
+    "--no-session-persistence",
+]
+
 
 def base_revision(root):
     """The merge-base with the remote default branch, or HEAD when the repo has no remote."""
     picked = subprocess.run(
-        ["bash", str(DEFAULT_BRANCH)], cwd=root, capture_output=True, text=True, check=False
+        ["bash", str(DEFAULT_BRANCH)],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
     )
     if picked.returncode != 0:
         return "HEAD"
@@ -37,8 +56,16 @@ def base_revision(root):
 
 
 def diff_of(files, root):
-    tracked = [name for name in files if git(root, "ls-files", "--error-unmatch", name) is not None]
-    text = (git(root, "diff", base_revision(root), "--", *tracked) or "") if tracked else ""
+    tracked = [
+        name
+        for name in files
+        if git(root, "ls-files", "--error-unmatch", name) is not None
+    ]
+    text = (
+        (git(root, "diff", base_revision(root), "--", *tracked) or "")
+        if tracked
+        else ""
+    )
     for name in files:
         if name not in tracked:
             text += f"\nnew file {name}\n{(root / name).read_text(errors='replace')}"
@@ -47,18 +74,23 @@ def diff_of(files, root):
 
 def review(diff):
     """The reviewer's verdict, or a reason the review could not run."""
-    command = [
-        "claude", "-p", PROMPT, "--output-format", "json", "--json-schema", json.dumps(VERDICT),
-        "--tools", "", "--settings", json.dumps({"disableAllHooks": True}), "--no-session-persistence",
-    ]
     try:
-        done = subprocess.run(command, input=diff, capture_output=True, text=True, check=False, timeout=280)
+        done = subprocess.run(
+            REVIEW_COMMAND,
+            input=diff,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=280,
+        )
         answer = json.loads(done.stdout)
     except (OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as error:
         return None, str(error) or type(error).__name__
     verdict = answer.get("structured_output") if isinstance(answer, dict) else None
     if not verdict:
-        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[:200]
+        return None, str(answer.get("result") or done.stderr.strip() or "no verdict")[
+            :200
+        ]
     return verdict, None
 
 

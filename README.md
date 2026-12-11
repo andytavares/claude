@@ -146,7 +146,8 @@ To measure a branch, including files edited through Bash, which the edit hook do
 ## Tests
 
 ```sh
-uv run --no-project --with pytest==9.1.1 --with lizard==1.24.1 pytest -q tests
+bash tests/setup_runtime.sh
+uv run --no-project --with pytest==9.1.1 --with lizard==1.24.1 --with pytest-xdist==3.8.0 pytest -q -n auto tests
 bash tests/test_install.sh
 bash tests/test_glossary_path.sh
 bash tests/test_sync.sh
@@ -155,5 +156,5 @@ bash tests/test_run.sh
 bash tests/test_neutral.sh
 uvx ruff@0.16.10 check at tests && uvx ruff@0.16.10 format --check at tests
 claude plugin validate at
-shellcheck -x install.sh uninstall.sh at/hooks/sync/sync.sh at/skills/glossary/path.sh at/scripts/default-branch.sh at/scripts/run.sh tests/test_install.sh tests/test_sync.sh tests/test_glossary_path.sh tests/test_default_branch.sh tests/test_run.sh tests/test_neutral.sh
+shellcheck -x install.sh uninstall.sh at/hooks/sync/sync.sh at/skills/glossary/path.sh at/scripts/default-branch.sh at/scripts/run.sh tests/test_install.sh tests/test_sync.sh tests/test_glossary_path.sh tests/test_default_branch.sh tests/test_run.sh tests/test_neutral.sh tests/setup_runtime.sh
 ```

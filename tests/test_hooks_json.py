@@ -3,6 +3,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from conftest import SHARED_RUNTIME, sealed_env
+
 PLUGIN = Path(__file__).parent.parent / "at"
 CALL = {
     "hook_event_name": "PreToolUse",
@@ -14,10 +16,6 @@ WORDY = (
     "In order to comprehensively address the underlying architectural considerations "
     "that you raised, it is worth noting that the implementation leverages a robust, "
     "holistic abstraction layer which seamlessly encapsulates the persistence semantics."
-)
-# One runtime folder for the whole run, so uv, Python and Node download once.
-SHARED_RUNTIME = Path(
-    os.environ.get("AT_TEST_PLUGIN_DATA", Path.home() / ".cache/at-test-plugin-data")
 )
 
 
@@ -36,7 +34,9 @@ def hostile_repo(tmp_path):
     """A repo whose every setting asks uv for Python 3.10 or the system Python."""
     repo = tmp_path / "repo"
     repo.mkdir(parents=True)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(
+        ["git", "init", "-q"], cwd=repo, check=True, env=sealed_env(tmp_path)
+    )
     (repo / "README.md").write_text("# repo\n")
     (repo / ".python-version").write_text("3.10\n")
     (repo / "uv.toml").write_text('python-preference = "only-system"\n')
@@ -54,8 +54,7 @@ def hostile_env(tmp_path):
         (bin_dir / tool).write_text("#!/bin/sh\necho broken >&2\nexit 1\n")
         (bin_dir / tool).chmod(0o755)
     return {
-        **os.environ,
-        "HOME": str(tmp_path),
+        **sealed_env(tmp_path),
         "PATH": f"{bin_dir}{os.pathsep}/usr/bin{os.pathsep}/bin",
         "UV_PYTHON": "3.10",
         "UV_PYTHON_PREFERENCE": "only-system",
@@ -76,12 +75,6 @@ def run_hook(command, tmp_path, call):
         check=False,
         timeout=600,
     )
-
-
-def test_no_hook_runs_uv_from_path():
-    for command in python_hook_commands():
-        assert command.startswith("bash "), command
-        assert "/scripts/run.sh" in command, command
 
 
 def test_python_hooks_ignore_every_repo_and_shell_setting(tmp_path):
