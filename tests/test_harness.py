@@ -208,6 +208,13 @@ def test_rules_ignore_files_outside_globs(tmp_path):
     assert run("rules", repo, call).returncode == 0
 
 
+def test_checks_stay_silent_outside_a_git_repo(tmp_path):
+    call = {"tool_name": "AskUserQuestion", "tool_input": {"question": "Which one?"}}
+    for check in ("rules", "copies", "can-fail", "prose"):
+        done = run(check, tmp_path, call)
+        assert (done.returncode, done.stdout) == (0, "")
+
+
 def test_can_fail_reports_not_measured_without_settings(tmp_path):
     repo = make_repo(tmp_path)
     (repo / "pricing.py").write_text(SOURCE)

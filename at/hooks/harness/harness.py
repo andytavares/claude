@@ -443,13 +443,7 @@ def main():
     ):
         return
     if sh(["git", "rev-parse", "--is-inside-work-tree"]).returncode != 0:
-        return print(
-            json.dumps(
-                {
-                    "systemMessage": f"harness: {sys.argv[1]} not measured: not a git repo"
-                }
-            )
-        )
+        return
     settings, path = config()
     try:
         CHECKS[sys.argv[1]](call, settings, path)
