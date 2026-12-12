@@ -1,0 +1,21 @@
+tests/test_harness.py
+  s_8952d20f8923b5::t_42a1a27b7f7ddc 211-217
+at/hooks/harness/harness.py
+  s_8952d20f8923b5::t_d7a590dfc1c39b 446
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9af726303359bedfd30d60a7df4482138fda9803",
+  "prompts": {},
+  "sessions": {
+    "s_8952d20f8923b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "948bec8f-d44c-463b-887a-1d7b1bbaecd6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
