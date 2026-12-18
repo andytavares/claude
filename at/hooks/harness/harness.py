@@ -338,77 +338,11 @@ def mutate_and_report(base, settings, path, edited):
         block(survivor_report(found, settings["test"]))
 
 
-# prose: text a person will read. Long strings in any tool's input, and the final reply.
-def strings_in(value):
-    if isinstance(value, dict):
-        return [text for item in value.values() for text in strings_in(item)]
-    if isinstance(value, list):
-        return [text for item in value for text in strings_in(item)]
-    return [value] if isinstance(value, str) else []
-
-
-def shell_pieces(command):
-    """The heredoc bodies or the shell words of a command: the parts a person reads, never the command itself."""
-    heredocs = [
-        body
-        for _, body in re.findall(
-            r"<<-?\s*['\"]?(\w+)['\"]?\n(.*?)\n\1", command, re.DOTALL
-        )
-    ]
-    if heredocs:
-        return heredocs
-    try:
-        return shlex.split(command)
-    except ValueError:
-        return []
-
-
-CODE_SYMBOLS = re.compile(r"[(){}\[\]|=$\\;<>_]")
-MARKUP = re.compile(r"\]\([^)]*\)|`[^`]*`|https?://\S+")
-
-
-def is_code(text):
-    """Code such as a jq filter or a Python script: one in 20 characters or more is a code symbol. Prose scores near zero."""
-    plain = MARKUP.sub("", text)
-    return len(CODE_SYMBOLS.findall(plain)) > 0.05 * len(re.sub(r"\s", "", plain))
-
-
-def prose_in(value, minimum):
-    command = value.get("command") if isinstance(value, dict) else None
-    rest = {key: item for key, item in value.items() if key != "command"}
-    pieces = strings_in(rest) + (
-        shell_pieces(command) if isinstance(command, str) else []
-    )
-    return [
-        piece
-        for piece in pieces
-        if len(re.findall(r"[^\W\d_]{2,}", piece)) >= minimum
-        and not is_code(piece)
-        and re.search(r"\s", piece.strip())
-    ]
-
-
-# WebFetch prompts and agent briefs go to a model, not a person.
-NO_PROSE_TOOLS = [
-    "Write",
-    "Edit",
-    "MultiEdit",
-    "NotebookEdit",
-    "WebFetch",
-    "Agent",
-    "Task",
-    "SendMessage",
-    "Workflow",
-]
-
-
+# prose: only the reply to the user. Tool input carries queries, data and code, which Vale misreads.
 def texts_to_check(call, settings):
-    if call.get("hook_event_name") == "Stop":
-        wanted = settings.get("check_replies")
-        return [call.get("last_assistant_message", "")] if wanted else []
-    if call.get("tool_name") in settings.get("prose_skip_tools", NO_PROSE_TOOLS):
+    if call.get("hook_event_name") != "Stop" or not settings.get("check_replies"):
         return []
-    return prose_in(call.get("tool_input", {}), settings.get("prose_min_words", 25))
+    return [call.get("last_assistant_message", "")]
 
 
 def prose(call, settings, path):

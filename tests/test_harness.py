@@ -95,85 +95,37 @@ def run(check, repo, call):
     )
 
 
-def test_prose_in_finds_heredoc_body_and_ignores_short_text():
-    command = f"tool create --body \"$(cat <<'EOF'\n{WORDY}\nEOF\n)\""
-    assert harness.prose_in({"command": command}, 25) == [WORDY]
-    assert harness.prose_in({"title": "Fix cache"}, 25) == []
+VQL_FILTER = (
+    "(costs.provider = 'aws' AND costs.account_id = '340433579684' AND "
+    "costs.service = 'AmazonEC2' AND costs.usage_unit = 'Hours' AND "
+    "tags.name = 'aws:autoscaling:groupName' AND tags.value LIKE 'buildkite-agent-%')"
+)
+TOOL_CALLS_WITH_LONG_TEXT = [
+    {
+        "tool_name": "Bash",
+        "tool_input": {"command": f"git commit -m {json.dumps(WORDY)}"},
+    },
+    {
+        "tool_name": "Bash",
+        "tool_input": {"command": f"cat > notes.md <<'EOF'\n{WORDY}\nEOF"},
+    },
+    {"tool_name": "mcp__vantage__query-costs", "tool_input": {"filter": VQL_FILTER}},
+    {"tool_name": "AskUserQuestion", "tool_input": {"question": WORDY}},
+    {"tool_name": "Agent", "tool_input": {"prompt": WORDY}},
+]
 
 
-def test_prose_in_finds_quoted_argument_in_any_command():
-    assert WORDY in harness.prose_in(
-        {"command": f"git commit -m {json.dumps(WORDY)}"}, 25
-    )
+@pytest.mark.parametrize("check_replies", [False, True])
+@pytest.mark.parametrize("call", TOOL_CALLS_WITH_LONG_TEXT)
+def test_prose_never_checks_a_tool_call(call, check_replies):
+    before_tool = {"hook_event_name": "PreToolUse", **call}
+    assert harness.texts_to_check(before_tool, {"check_replies": check_replies}) == []
 
 
-def test_prose_in_ignores_a_long_shell_command_with_no_quoted_prose():
-    command = (
-        "cd /repo && git pull -q; git ls-files | head -100; echo ---; "
-        "grep -n 'requires-python' at/hooks/*/*.py at/skills/*/*.py; "
-        "uv --version; which -a python3; python3 --version; ls ~/.local/share/uv/python"
-    )
-    assert harness.prose_in({"command": command}, 25) == []
-
-
-def test_prose_in_ignores_a_quoted_jq_filter():
-    command = (
-        'bk api "/builds/$b" | jq -r \'.web_url, (.jobs[] | select(.type=="script" '
-        'and .state=="failed" and .soft_failed==false and .retried==false) '
-        '| "\\(.step_key) \\(.name) \\(.state) \\(.exit_status) \\(.agent.name) '
-        "\\(.started_at) \\(.finished_at) \\(.web_url) \\(.log_url) \\(.id)\")'"
-    )
-    assert harness.prose_in({"command": command}, 25) == []
-
-
-def test_prose_in_ignores_a_python_heredoc():
-    script = (
-        "from pathlib import Path\n"
-        'path = Path("tests/test_harness.py")\n'
-        "text = path.read_text()\n"
-        'anchor = "def test_prose_in_ignores_a_shell_command_it_cannot_parse():"\n'
-        "path.write_text(text.replace(anchor, new_tests + anchor))\n"
-        "print(len(text), len(new_tests), path.name, anchor.split()[1])\n"
-    )
-    command = f"python3 - <<'EOF'\n{script}EOF"
-    assert harness.prose_in({"command": command}, 25) == []
-
-
-def test_prose_in_still_checks_prose_with_markdown_links():
-    body = f"{WORDY} See [the gate](https://example.com/gate) and [the test](https://example.com/test)."
-    assert harness.prose_in(
-        {"command": f"gh pr create --body {json.dumps(body)}"}, 25
-    ) == [body]
-
-
-def test_prose_in_ignores_a_shell_command_it_cannot_parse():
-    assert harness.prose_in({"command": "echo 'unclosed " + WORDY}, 25) == []
-
-
-def test_prose_in_ignores_one_long_path_in_a_shell_command():
-    path = "/Users/first.last/.claude/projects/-Users-first-last-Work-Repos-infrastructure-deployment/78e4f0ec-8de3-4d31-9807-a6025d1bab04/tool-results/hook-508854f0-0f01-4088-ae1e-8bda9d78157a-Stop-7320907ad34e9b5b01921951eee236d2-blockingError.txt"
-    command = f"f={path}; tail -5 $f"
-    assert harness.prose_in({"command": command}, 25) == []
-
-
-def test_prose_in_checks_the_whole_text_of_a_prompt():
-    assert harness.prose_in({"prompt": WORDY}, 25) == [WORDY]
-
-
-def test_prose_skips_web_fetch_prompts():
-    call = {"tool_name": "WebFetch", "tool_input": {"prompt": WORDY}}
-    assert harness.texts_to_check(call, {}) == []
-
-
-def test_prose_skips_briefs_to_other_agents():
-    for tool in ["Agent", "Task", "SendMessage", "Workflow"]:
-        call = {"tool_name": tool, "tool_input": {"prompt": WORDY}}
-        assert harness.texts_to_check(call, {}) == [], tool
-
-
-def test_prose_still_checks_text_a_person_reads():
-    call = {"tool_name": "AskUserQuestion", "tool_input": {"question": WORDY}}
-    assert harness.texts_to_check(call, {}) == [WORDY]
+def test_prose_checks_the_reply_at_stop_when_check_replies_is_on():
+    stop = {"hook_event_name": "Stop", "last_assistant_message": WORDY}
+    assert harness.texts_to_check(stop, {"check_replies": True}) == [WORDY]
+    assert harness.texts_to_check(stop, {}) == []
 
 
 def test_rules_block_matching_edit(tmp_path):

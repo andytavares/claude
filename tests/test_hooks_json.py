@@ -90,15 +90,26 @@ def test_python_hooks_ignore_every_repo_and_shell_setting(tmp_path):
         assert done.returncode in (0, 2), f"{command}\n{output}"
 
 
+def test_prose_runs_only_at_stop():
+    hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]
+    events = [
+        event
+        for event, groups in hooks.items()
+        for group in groups
+        for hook in group["hooks"]
+        if hook["command"].endswith(" prose")
+    ]
+    assert events == ["Stop"]
+
+
 def test_prose_hook_runs_vale_on_the_plugin_tools_in_a_hostile_repo(tmp_path):
     prose = next(
         command for command in python_hook_commands() if command.endswith(" prose")
     )
-    call = {
-        "hook_event_name": "PreToolUse",
-        "tool_name": "Bash",
-        "tool_input": {"command": f"git commit -m {json.dumps(WORDY)}"},
-    }
+    settings = tmp_path / "at-skills-data/local/repo/harness.toml"
+    settings.parent.mkdir(parents=True)
+    settings.write_text("check_replies = true\n")
+    call = {"hook_event_name": "Stop", "last_assistant_message": WORDY}
     done = run_hook(prose, tmp_path, call)
     assert done.returncode == 2, done.stdout + done.stderr
     assert "plain-prose check" in done.stderr

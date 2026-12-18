@@ -19,8 +19,7 @@ tests = ["<glob>"]
 skip = ["<glob>"]
 mutation_ignore = ["<regex>"]      # optional
 copy_ignored = ["<pattern>"]          # optional: ignored files the tests need, gitignore syntax
-check_replies = false              # true: also check the final reply with Vale
-prose_min_words = 25               # tool text with fewer words is not checked
+check_replies = false              # true: check the final reply with Vale
 
 [[rule]]                           # optional, one per repeated correction
 name = "<kebab-case>"
