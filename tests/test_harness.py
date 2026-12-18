@@ -122,10 +122,15 @@ def test_prose_never_checks_a_tool_call(call, check_replies):
     assert harness.texts_to_check(before_tool, {"check_replies": check_replies}) == []
 
 
-def test_prose_checks_the_reply_at_stop_when_check_replies_is_on():
+def test_prose_checks_the_reply_at_stop_by_default():
     stop = {"hook_event_name": "Stop", "last_assistant_message": WORDY}
+    assert harness.texts_to_check(stop, {}) == [WORDY]
     assert harness.texts_to_check(stop, {"check_replies": True}) == [WORDY]
-    assert harness.texts_to_check(stop, {}) == []
+
+
+def test_prose_skips_the_reply_when_check_replies_is_off():
+    stop = {"hook_event_name": "Stop", "last_assistant_message": WORDY}
+    assert harness.texts_to_check(stop, {"check_replies": False}) == []
 
 
 def test_rules_block_matching_edit(tmp_path):

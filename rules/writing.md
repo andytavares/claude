@@ -19,7 +19,7 @@ Write the way a careful engineer talks a colleague through the change.
 - Cut what the reader doesn't need to act. Leave out version numbers, line references and edge cases unless a reviewer must check them. Offer to add them back in one line.
 - Use the same term for the same thing throughout. Do not swap in synonyms for variety.
 - Say what is true. Hedge only when the uncertainty is the fact, and then say what is unknown ("I haven't seen the new aggregate path run in CI yet").
-- Reading grade 9 or lower (Flesch-Kincaid), and no sentence over 25 words. The prose hook checks only your reply to the user, and only when `check_replies` is on. It never reads tool input.
+- Reading grade 9 or lower (Flesch-Kincaid), and no sentence over 25 words. The prose hook checks your reply to the user, unless a repo sets `check_replies = false`. It never reads tool input.
 
 Avoid the habits that make text read as machine-written:
 - A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" and "Not verified" bullets and for real headings.
