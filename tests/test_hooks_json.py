@@ -106,9 +106,6 @@ def test_prose_hook_runs_vale_on_the_plugin_tools_in_a_hostile_repo(tmp_path):
     prose = next(
         command for command in python_hook_commands() if command.endswith(" prose")
     )
-    settings = tmp_path / "at-skills-data/local/repo/harness.toml"
-    settings.parent.mkdir(parents=True)
-    settings.write_text("check_replies = true\n")
     call = {"hook_event_name": "Stop", "last_assistant_message": WORDY}
     done = run_hook(prose, tmp_path, call)
     assert done.returncode == 2, done.stdout + done.stderr

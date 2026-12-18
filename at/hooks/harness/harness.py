@@ -340,7 +340,7 @@ def mutate_and_report(base, settings, path, edited):
 
 # prose: only the reply to the user. Tool input carries queries, data and code, which Vale misreads.
 def texts_to_check(call, settings):
-    if call.get("hook_event_name") != "Stop" or not settings.get("check_replies"):
+    if call.get("hook_event_name") != "Stop" or not settings.get("check_replies", True):
         return []
     return [call.get("last_assistant_message", "")]
 
