@@ -107,7 +107,7 @@ At session start, the `at/hooks/sync/sync.sh` hook fetches the remote and fast-f
 | Gate | Hook | Fails when |
 | --- | --- | --- |
 | rules | Before Edit, Write, MultiEdit and NotebookEdit | The added text matches a `[[rule]]` in `harness.toml` |
-| prose | Before any tool except edits, WebFetch and agent briefs, and at stop when `check_replies = true` | A string of 25 or more words, with at least one space, fails the Vale style in `hooks/harness/styles` |
+| prose | At stop when `check_replies = true`. It never reads tool input | The reply to the user fails the Vale style in `hooks/harness/styles` |
 | copies | Stop | `jscpd --baseline-from-ref <base>` finds a new clone in a file this turn edited. A turn that edited no file is not checked |
 | can-fail | Stop | A bug planted by universalmutator on an added line of a file this turn edited passes the repo's `test` command. A turn that edited no file is not checked |
 | reviewer | Stop | A second Claude, run with `claude -p` and no hooks or tools, finds code the change does not need in the files this turn edited. A turn that edited no file in the repo starts no review |
