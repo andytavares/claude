@@ -33,6 +33,9 @@ COMMENT_PREFIXES = {
     **{ext: ("--",) for ext in ["lua", "sql"]},
 }
 VERDICT = "Fix these before moving on, or say why one is intended."
+# The repeat check parses every file that mentions the name. In a large repo a
+# name like `load` matches thousands, so past this many it is too common to check.
+MAX_REPEAT_FILES = 50
 
 
 class Change(NamedTuple):
@@ -147,6 +150,8 @@ def is_test_path(path):
 def definitions_elsewhere(root, path, name):
     listing = git(root, "grep", "-l", "-w", name) or ""
     others = [p for p in listing.split("\n") if p and p != path and not is_test_path(p)]
+    if len(others) > MAX_REPEAT_FILES:
+        return []
     found = []
     for other in others:
         text = (root / other).read_text(errors="replace")

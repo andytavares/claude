@@ -184,6 +184,15 @@ def test_ignored_name_is_not_a_repeat(tmp_path):
     assert check_file(repo, "two.ts") == ""
 
 
+def test_name_matched_by_too_many_files_is_not_scanned(tmp_path):
+    """A name like `load` matches thousands of files in a big repo. Reading
+    them all stalls the edit hook, so past the cap the name is skipped."""
+    crowded = {f"f{i}.py": func("py", "load", 3) for i in range(51)}
+    repo = make_repo(tmp_path, crowded)
+    write(repo, {"new.py": func("py", "load", 3)})
+    assert check_file(repo, "new.py") == ""
+
+
 def test_ignored_path_is_skipped(tmp_path):
     repo = make_repo(tmp_path, {"base.ts": func("ts", "base", 2)})
     write(repo, {".clean-gate.json": json.dumps({"ignorePaths": ["gen/*"]})})
