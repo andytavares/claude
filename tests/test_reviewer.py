@@ -177,3 +177,15 @@ def test_a_watch_turn_goes_through_without_a_review(tmp_path):
     env = fake_claude(tmp_path, verdict(False, "remove the helper"))
     assert run_hook(repo, stop(path), env) is None
     assert not (tmp_path / "claude-args").exists()
+
+
+def test_a_reason_over_five_lines_is_cut_to_the_first_five(tmp_path):
+    repo = make_repo(tmp_path)
+    commit_file(repo, "mine.py", "t = 7\n")
+    lines = [f"mine.py:{n} - delete it - unused" for n in range(1, 8)]
+    env = fake_claude(tmp_path, verdict(False, "\n".join(lines)))
+    path = transcript(
+        tmp_path, ("Write", {"file_path": str(repo / "mine.py"), "content": "c"})
+    )
+    answer = run_hook(repo, stop(path), env)
+    assert answer == {"decision": "block", "reason": "\n".join(lines[:5])}

@@ -10,7 +10,7 @@ If the argument is a path, read it; it is the brief or spec. Otherwise it is the
 
 Run the `glossary` skill first and use its terms.
 
-Start one subagent right after the glossary step. Its brief is the input, word for word, and one instruction: list every place in the codebase the input covers, one line each, as `path:line — what is there`. Merge its list into the draft when it reports. While it runs, read and draft. Never end a message only to wait for a subagent: draft every section that does not depend on its result.
+When the input touches more of the codebase than a few reads cover, start one subagent right after the glossary step; otherwise find those places yourself. Its brief is the input, word for word, and one instruction: list every place in the codebase the input covers, one line each, as `path:line — what is there`. Merge its list into the draft when it reports. While it runs, read and draft. Never end a message only to wait for a subagent: draft every section that does not depend on its result.
 
 Research before writing. Read the parts of this codebase the input touches. For anything external, fetch current documentation rather than relying on memory, and cite it. Every claim that could be false carries its evidence: a file path, a command and its output, or a URL. Anything you could not verify goes in the open questions, never stated as fact.
 

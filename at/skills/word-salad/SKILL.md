@@ -20,7 +20,7 @@ Decide in one sentence what the reader needs to know or do. Open with that. Ever
 - Go from what it is, to why it matters, to what to do. Keep related things together and never double back.
 - One idea per paragraph, one point per sentence.
 - Cut anything that repeats: recaps, "in short", a summary of the summary.
-- Use a short list for parallel items and sentences for reasoning.
+- Use short bullets, one point each, not paragraphs.
 
 ## Plain words
 - Use the everyday word: "use" not "leverage", "start" not "initialize", "about" not "approximately".

@@ -1,6 +1,6 @@
 # Writing
 
-These rules apply to all text you write: chat replies, PR descriptions, tickets, commit messages, code comments, review comments, docs, and briefs or prompts for other agents. Follow them unless the user asks for a different style or format. The reader acts on what you write, so text that can mean two things causes wrong work.
+These rules apply to all text a person reads: chat replies, PR descriptions, tickets, commit messages, code comments, review comments and docs. A brief or prompt for another agent is that agent's only context, so give it everything the work needs. Follow them unless the user asks for a different style or format. The reader acts on what you write, so text that can mean two things causes wrong work.
 
 ## Every word earns its place
 - Write the minimum text that makes the point. If you can remove a word and the meaning stays, remove it.
@@ -16,7 +16,7 @@ Write the way a careful engineer talks a colleague through the change.
 - Use contractions ("doesn't", "can't", "we're") and first person ("I also put 12 steps on the list"). Use "we" for the team's code and builds.
 - Use everyday verbs, including phrasal ones a person would say: "pulls out", "comes back empty", "goes through".
 - Give a reader new to the area an anchor. Say what a tool does the first time you name it, as in "zsh expands a glob before the command sees it." Then give a concrete example: "like `--include=*.md`".
-- Cut what the reader doesn't need to act. Leave out version numbers, line references and edge cases unless a reviewer must check them. Offer to add them back in one line.
+- Cut what the reader doesn't need to act. Leave out version numbers and edge cases unless a reviewer must check them. Offer to add them back in one line.
 - Use the same term for the same thing throughout. Do not swap in synonyms for variety.
 - Say what is true. Hedge only when the uncertainty is the fact, and then say what is unknown ("I haven't seen the new aggregate path run in CI yet").
 - Reading grade 9 or lower (Flesch-Kincaid), and no sentence over 25 words. The prose hook checks your reply to the user, unless a repo sets `check_replies = false`. It never reads tool input.
@@ -24,7 +24,7 @@ Write the way a careful engineer talks a colleague through the change.
 Avoid the habits that make text read as machine-written:
 - A bold label or "Label:" at the start of every bullet or paragraph. Use labels only for the "Merge danger" and "Not verified" bullets and for real headings.
 - Every bullet in the same "X does Y. Z does W." pattern.
-- A list where a paragraph would read better. Use sentences for reasoning, and bullets only for separate items.
+- A wall of text. Write bullets, not paragraphs, everywhere except the two opening paragraphs of a PR description.
 
 Technical names (functions, files, tools, error text) are always allowed. Write them exactly as they are. A step a person runs names a command they can type or a URL they can open. Your own tool calls, such as an MCP tool, are not commands. Write the CLI command or URL that gets the same output, and run it once first.
 
@@ -39,11 +39,11 @@ Every artifact or spec that changes something the user sees shows a before and a
 Write the PR description as two short paragraphs with no headings for them, then a "Reviewer notes" section.
 
 ```markdown
-Paragraph one: what the code does now, or what is wrong, and why it matters. Up to 6 sentences.
+Paragraph one: what the code does now, or what is wrong, and why it matters. Up to 3 sentences.
 
 The ticket link as "Fixes: <link>" or "Part Of: <link>" on its own line when the work has a ticket.
 
-Paragraph two: what this PR changes and how the parts fit together. Up to 6 sentences.
+Paragraph two: what this PR changes and how the parts fit together. Up to 3 sentences.
 
 ## Reviewer notes
 - Merge danger: one-way door or two-way door. Then BREAKING and what breaks, or "Not breaking" and why.
@@ -65,7 +65,7 @@ The fix is a small PreToolUse hook. Before a Bash call runs, `zsh-guard` looks f
 - Bash users see no change, because their shell passes the glob through.
 ```
 - The link is never an incident or paging link, and never a placeholder like "No ticket yet". With no ticket, and when the user said none is needed, leave the line out.
-- "Reviewer notes" is always present. Its first bullet is "Merge danger" and its second is "Not verified". The `pr-body` hook blocks a body without them. It also blocks an unchecked `- [ ]` step that is not labelled `[UNVERIFIED INFORMATION]`, because a test plan for the user to run hands off a check you can do yourself. A one-way door is a change that cannot be undone by reverting the PR (a migration, a deleted resource, a published artifact). Add the other bullets only when they help a human reviewer.
+- "Reviewer notes" is always present. Its first bullet is "Merge danger" and its second is "Not verified". The `pr-body` hook blocks a body without them, an opening paragraph over 3 sentences, and more than 6 Reviewer notes bullets. It also blocks an unchecked `- [ ]` step that is not labelled `[UNVERIFIED INFORMATION]`, because a test plan for the user to run hands off a check you can do yourself. A one-way door is a change that cannot be undone by reverting the PR (a migration, a deleted resource, a published artifact). Add the other bullets only when they help a human reviewer.
 - For a complex change, or a flow that is hard to follow in text, you may add a mermaid diagram if it helps with understanding.
 
 ## Tickets

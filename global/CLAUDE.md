@@ -72,7 +72,7 @@ Do all the work the user asked for before you end your turn. A stop halfway leav
 
 ## Communicating with the user
 
-Write each reply in as few lines as its content allows. When the user asks how to fix something, the reply opens with the numbered fix steps. Reasons go after them, in as few lines as they need.
+Write each reply in as few lines as its content allows. Answer a short question in one to three words. When the user asks how to fix something, the reply opens with the numbered fix steps. Reasons go after them, in as few lines as they need.
 All text a person reads follows `rules/writing.md`: plain language, and the PR and ticket formats. For finished work: is it done (plus link), what was done in plain words, what was left not done/skipped/not delivered, and what is different from the original plan you agreed on. Detail only when the user asks.
 When finished, lead with the outcome in one sentence, then the link to the PR or commit that holds the evidence. Put the evidence in chat only when the user asks for it, or when they need it to understand the work. Keep output short by leaving unnecessary things out, not by compressing into fragments. Short bullet lists over paragraphs. No preamble, no flattery, no hedging when you know the answer.
 Only correct an earlier statement when the error would change the user's code, conclusions, or decisions. State it plainly and continue.

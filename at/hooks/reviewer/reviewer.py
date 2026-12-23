@@ -25,6 +25,8 @@ PROMPT = """You review a code change for needless complexity. You did not write 
 For each change ask one question: can the same behavior ship with less code? Look for a new function or type with one caller, a wrapper that only forwards, an option nobody passes, a helper that the diff shows already exists, and handling for input that cannot occur.
 Set ok to true if you find nothing, with an empty reason. Otherwise set ok to false. The reason has at most 5 lines, each one path:line - what to delete or reuse - why."""
 
+MAX_REASON_LINES = 5
+
 REVIEW_COMMAND = [
     "claude",
     "-p",
@@ -111,7 +113,8 @@ def main():
     if verdict is None:
         print(json.dumps({"systemMessage": f"reviewer not measured: {problem}"}))
     elif not verdict["ok"]:
-        print(json.dumps({"decision": "block", "reason": verdict["reason"]}))
+        reason = "\n".join(verdict["reason"].splitlines()[:MAX_REASON_LINES])
+        print(json.dumps({"decision": "block", "reason": reason}))
 
 
 if __name__ == "__main__":
