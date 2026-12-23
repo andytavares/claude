@@ -6,7 +6,7 @@ The glossary and decision records live in `~/at-skills-data`, never in the repo.
 
 Find the directory: run `bash "${CLAUDE_SKILL_DIR}/path.sh"`. It prints `~/at-skills-data/<host>/<org>/<repo>`, from the `origin` remote. A repo with no remote gets `local/<folder>`. Worktrees and clones of one repo share the directory.
 
-Read `GLOSSARY.md` and `adr/*.md` there first, if they exist. Use the terms in them in all your text and code names. When you meet a term the glossary does not hold, or one used in two ways, ask once and fix it.
+Read `GLOSSARY.md` and `adr/*.md` there first, if they exist. Use the terms in them in all your text and code names. When the code settles what a new term means, add it. Ask once only when a term is used in two ways and the code doesn't settle which; where nobody can answer, as in a worker, use the code's meaning and say so in your report.
 
 ## Write
 
