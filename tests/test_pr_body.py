@@ -118,3 +118,40 @@ def test_edit_with_a_body_is_checked():
 
 def test_other_tools_are_ignored():
     assert run_hook(heredoc_create("- [ ] x\n"), tool_name="Read").returncode == 0
+
+
+THREE = "One. Two. Three."
+
+
+@pytest.mark.parametrize(
+    "opening, blocked",
+    [(THREE, False), (THREE + " Four.", True)],
+    ids=["three-sentences-pass", "four-sentences-blocked"],
+)
+def test_an_opening_paragraph_is_capped_at_three_sentences(opening, blocked):
+    body = opening + "\n\nThe fix is one line.\n\n" + GOOD_BODY.split("\n\n", 1)[1]
+    done = run_hook(heredoc_create(body))
+    assert (done.returncode == 2) is blocked
+    assert ("at most 3 sentences" in done.stderr) is blocked
+
+
+def test_the_second_paragraph_is_capped_at_three_sentences():
+    body = (
+        "The step pulls postgres.\n\nFixes: https://linear.app/x/issue/DEP-1\n\n"
+        "One. Two. Three. Four.\n\n" + GOOD_BODY.split("\n\n", 1)[1]
+    )
+    done = run_hook(heredoc_create(body))
+    assert done.returncode == 2
+    assert "Paragraph 2" in done.stderr
+
+
+@pytest.mark.parametrize(
+    "extra, blocked",
+    [(4, False), (5, True)],
+    ids=["six-bullets-pass", "seven-bullets-blocked"],
+)
+def test_reviewer_notes_are_capped_at_six_bullets(extra, blocked):
+    body = GOOD_BODY + "".join(f"- Risk {n}.\n" for n in range(extra))
+    done = run_hook(heredoc_create(body))
+    assert (done.returncode == 2) is blocked
+    assert ("at most 6 bullets" in done.stderr) is blocked

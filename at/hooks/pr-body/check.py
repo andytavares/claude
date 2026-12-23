@@ -25,6 +25,12 @@ MERGE_DANGER = re.compile(r"Merge danger:([^\n]*)")
 BREAKING_VERDICT = re.compile(r"BREAKING|[Nn]ot breaking")
 # Text in inline code names a label or step; it does not use one.
 INLINE_CODE = re.compile(r"`[^`\n]*`")
+REVIEWER_NOTES = "## Reviewer notes"
+TICKET_LINE = re.compile(r"^(?:Fixes|Part Of):")
+SENTENCE_END = re.compile(r"[.!?]+(?=\s|$)")
+TOP_BULLET = re.compile(r"^[-*+]\s", re.MULTILINE)
+MAX_SENTENCES = 3
+MAX_BULLETS = 6
 
 
 def body_file(command):
@@ -73,6 +79,37 @@ def body_problems(body):
         found.append(
             "Reviewer notes need a 'Not verified:' bullet: each consumer, CI job or claim "
             "not exercised by a run you can link, or 'none' with the run that proves it."
+        )
+    return found + length_problems(body)
+
+
+def opening_paragraphs(body):
+    """The two paragraphs before Reviewer notes, without headings or the ticket line."""
+    head = body.split(REVIEWER_NOTES, 1)[0]
+    blocks = [block.strip() for block in re.split(r"\n\s*\n", head)]
+    prose = [
+        b for b in blocks if b and not b.startswith("#") and not TICKET_LINE.match(b)
+    ]
+    return prose[:2]
+
+
+def reviewer_bullets(body):
+    if REVIEWER_NOTES not in body:
+        return 0
+    notes = body.split(REVIEWER_NOTES, 1)[1].split("\n#", 1)[0]
+    return len(TOP_BULLET.findall(notes))
+
+
+def length_problems(body):
+    found = [
+        f"Paragraph {number} has {count} sentences; keep it to at most {MAX_SENTENCES} sentences."
+        for number, paragraph in enumerate(opening_paragraphs(body), 1)
+        if (count := len(SENTENCE_END.findall(paragraph))) > MAX_SENTENCES
+    ]
+    bullets = reviewer_bullets(body)
+    if bullets > MAX_BULLETS:
+        found.append(
+            f"Reviewer notes have {bullets} bullets; keep them to at most {MAX_BULLETS} bullets."
         )
     return found
 

@@ -87,12 +87,14 @@ The hook never waits for CodeQL checks. A repo with no CI has no Actions workflo
 
 ## A PR body says what was not verified
 
-The `at/hooks/pr-body/check.py` hook reads the body of each PR that `gh` or `glab` creates or edits. It reads `--body` or `--body-file`. It blocks the call in four cases:
+The `at/hooks/pr-body/check.py` hook reads the body of each PR that `gh` or `glab` creates or edits. It reads `--body` or `--body-file`. It blocks the call in six cases:
 
 - An unchecked `- [ ]` step has no `[UNVERIFIED INFORMATION]` label. That step hands the user a check Claude can run.
 - There is no "Merge danger:" bullet, or it says neither BREAKING nor "Not breaking".
 - There is no "Not verified:" bullet.
 - The body uses the short `[UNVERIFIED]` label.
+- One of the two opening paragraphs has more than 3 sentences.
+- "Reviewer notes" has more than 6 bullets.
 
 A call that writes no body goes through.
 
