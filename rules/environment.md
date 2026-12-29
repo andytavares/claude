@@ -14,6 +14,10 @@ Use what the user's environment has. Never assume that a tool, plugin, skill or 
 | Read a published spec | The `Artifact` tool, `read` action | Ask the user to paste the spec or give a file path. |
 | Code search | The `LSP` tool when it is active, then an index the repo has (such as `.codegraph/` with `codegraph explore`) | `git grep -n -w` on the name and on a key literal. |
 | Run and capture the app | The `run` skill and a connected browser tool (such as Playwright) | Start it as the repo's docs say. If you cannot capture it, write "not captured" and why. |
+| Chat | A connected chat tool (MCP), such as Slack | Leave chat out and say so. |
+| Calendar | A connected calendar tool (MCP), such as Google Calendar | Leave meetings out and say so. |
+| List artifacts | A connected artifacts tool (MCP), such as `claude-artifacts` | Leave artifacts out and say so. |
+| Handoff | A connected handoff tool (MCP), such as `terminator` | Write the items as a checklist in the skill's output file. |
 
 ## Ship mode
 
