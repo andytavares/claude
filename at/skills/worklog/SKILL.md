@@ -18,11 +18,9 @@ Read the whole log before you write, even if you wrote it yesterday: the user ed
 
 ## Find the tasks note
 
-The tasks note is `Work Tasks.md` in the log's folder. It needs the tasks capability: the Obsidian Tasks plugin, which is there when `.obsidian/plugins/obsidian-tasks-plugin` exists in the log's folder or a parent. Copy the note to the temporary directory, then read every task tagged `#worklog`.
+The tasks note is `Work Tasks.md` in the log's folder, kept through the tasks capability. Copy the note to the temporary directory, then read every task tagged `#worklog`.
 
 If the note doesn't exist, create it from the tasks template below. Its first tasks are the unticked action items of the log's newest entry.
-
-With no tasks capability, write the "Needs you" items as a checklist in the entry, and say so in the report.
 
 ## Set the window
 
@@ -67,10 +65,9 @@ Never delete a task, and never drop one silently. A new task looks like `- [ ] {
 ## Write the entry
 
 - Newest entry first. Change nothing else in the log. Never start an entry for the next workday.
-- Follow the template's order: the day in one or two sentences, the four status groups, projects, conversations, demo, and the week on Fridays.
 - One line per item: the link, then what has to happen or what happened, in one short sentence. Leave out history the link already shows.
 - A "Blocked" or "Needs you" item open since an earlier day ends with "Open since {MM-DD}", from its task's `➕` date.
-- Each status group is an Obsidian callout. "Blocked" and "Needs you" stay open, and "Waiting on others" and "Done" are folded with `-`. Leave out a group with no items.
+- Leave out a status group with no items.
 - "Needs you" items are plain bullets, not checkboxes. The checkbox lives in the tasks note, so each task exists once in the vault.
 - The project table lists every active project the user is assigned to, including those with no movement, with its health in a few words and its next step. In a backfill, the tracker gives today's status, so say that under the table.
 - Each conversation bullet is a link to its message or thread, with what was said or decided as the link text.
