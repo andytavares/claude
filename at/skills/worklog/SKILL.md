@@ -1,6 +1,6 @@
 ---
-name: work-log
-description: Write the user's daily work log from their tickets, PRs, commits, reviews, artifacts and chat, grouped by tracker project, with action items for the next workday. Adds a weekly summary for leadership on Fridays. Use when the user or a scheduled prompt asks for a work log, a daily report or a weekly summary of their own work, or to backfill past days.
+name: worklog
+description: Write the user's daily work log from their tickets, PRs, commits, reviews, artifacts and chat, grouped by tracker project, with the day's action items. Adds a weekly summary for leadership on Fridays. Use when the user or a scheduled prompt asks for a work log, a daily report or a weekly summary of their own work, or to backfill past days.
 argument-hint: "[YYYY-MM-DD | YYYY-MM-DD..YYYY-MM-DD] [--log <file>]  (default: the last 24 hours)"
 model: inherit
 ---
@@ -47,7 +47,7 @@ Check every unticked item from the previous entry against what you collected, an
 ## Write the entry
 
 - Newest entry first. Change nothing else in the log except the items you carry over.
-- Action items open every entry. The day's entry shows that day's list, ticked or carried over. New and open items go in an entry for the next workday that holds only its action items. The next run fills in the rest of that entry.
+- Action items open every entry. The day's entry holds the carried items, ticked or still open, and the new items found in this run. Never start an entry for the next workday.
 - The summary covers the user's assigned projects first, then other work: what was done, what moved, what is blocked.
 - The status table lists every active project the user is assigned to, including those with no movement. In a backfill, the tracker gives today's status, so say that under the table.
 - Demo candidates name what to show and when it is ready. Leave the section out when nothing fits.
@@ -68,7 +68,7 @@ Before you report:
 
 ## Hand off
 
-Put the next workday's open items in a handoff, through the handoff capability. Read the open handoffs first. Close one only when you verified that its work is done, and add only items that no open handoff has. A backfill creates no handoff for past days. With no provider, the action items in the log are the handoff.
+Put the day's open items in a handoff, through the handoff capability. Read the open handoffs first. Close one only when you verified that its work is done, and add only items that no open handoff has. A backfill creates no handoff for past days. With no provider, the action items in the log are the handoff.
 
 ## Report
 
