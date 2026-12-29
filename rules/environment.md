@@ -17,7 +17,6 @@ Use what the user's environment has. Never assume that a tool, plugin, skill or 
 | Chat | A connected chat tool (MCP), such as Slack | Leave chat out and say so. |
 | Calendar | A connected calendar tool (MCP), such as Google Calendar | Leave meetings out and say so. |
 | List artifacts | A connected artifacts tool (MCP), such as `claude-artifacts` | Leave artifacts out and say so. |
-| Tasks | The Obsidian Tasks plugin in the vault that holds the skill's output file: `.obsidian/plugins/obsidian-tasks-plugin` in its folder or a parent | Write the items as a checklist in the skill's output file. |
 
 ## Ship mode
 

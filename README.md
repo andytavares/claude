@@ -58,7 +58,7 @@ flowchart TD
 | `/at:implement` | A brief or spec is ready to build. Add `--ship` to hand the PR to a watch ([setup](docs/ship-setup.md)) | A draft PR |
 | `/at:code-review` | A branch needs a bug review of its whole diff; `/at:implement` runs it for you. Add a spec path to check the diff against it | One line per bug, a second list against the spec, and a count of the files it read |
 | `/at:tests` | Before writing or changing a test; `audit [path]` to audit a whole suite | Tests that can fail and run alone; an audit brief for `/at:implement` |
-| `/at:worklog` | You want a log of your day, or of past days (`2026-01-05..2026-01-09`). Pass `--log <file>` the first time | An entry per day in your log, sorted by status, with your to-dos as checkboxes you can tick in the log, stored in `Work Tasks.md`; on Fridays, a weekly summary for leadership |
+| `/at:worklog` | You want a log of your day, or of past days (`2026-01-05..2026-01-09`). Pass `--log <file>` the first time | An entry per day in your log, sorted by status, with your to-dos as checkboxes you can tick; on Fridays, a weekly summary for leadership |
 | `/at:word-salad` | A reply is too dense to read | The same content in plain, short, ordered prose |
 | `/at:harness-setup` | A gate says "not measured" in a repo | A confirmed `harness.toml` with the repo's test command and test paths |
 | `/at:cone-of-shame` | A response broke the rules or was bad. Add a note on what went wrong. `--ship` works as on `/at:implement` | The work redone, and a draft PR that fixes the cause in this config |
