@@ -53,22 +53,29 @@ Each item starts with its project in bold. A ticket's project in the tracker dec
 
 ## Update the tasks
 
-Each "Needs you" item is one open task in the tasks note. Before you add one, look for an open task with the same main link, and keep that one.
+Each "Needs you" item is one task in the tasks note, and its checkbox is the only one. The entry shows the tasks with a query, so a box the user ticks or unticks in the log changes the note. Never copy a task line into the entry.
 
-Check every open task against what you collected. Look up its current state when that does not settle it.
-- Its work is done: tick it and add `✅ {date}`.
-- It is still open: leave it, and list it in the group it belongs to today.
-- You can't tell: leave it, and add `[UNVERIFIED INFORMATION]` to its line in the entry.
+First take in what the user did since the last run:
+- A ticked task is done, even when its ticket or PR is still open. Add `✅ {date}` if it's missing, and list it under Done in that day's entry if the entry is in the window. Don't add the task again unless something new happened after that date.
+- An unticked task is open. Remove a `✅` date left on it. If an earlier entry lists it under Done, the user reopened it, so leave it for them to tick.
 
-Never delete a task, and never drop one silently. A new task looks like `- [ ] {what to do} {link} #worklog ➕ {date}`. Add `📅 {date}` only when a due date is known. In a backfill, a task gets the date of the entry that found it.
+Then check every other open task against what you collected. Look up its current state when that does not settle it.
+- Its work is done: tick it, add `✅ {date}`, and put it under Done.
+- It is still open: update its text if the next step changed or the line isn't in the format below. While it is blocked or waits on someone else, add the tag `#worklog/waiting`, which keeps it out of "Needs you", and write it in its group. Remove the tag when it's the user's move again.
+- You can't tell: leave it open, and add `[UNVERIFIED INFORMATION]` after its text.
+
+Last, add a task for each new "Needs you" item. If an open task has the same main link, update that one instead.
+
+Never delete a task, and never drop one silently. A task looks like `- [ ] **{project}** {link}: {what to do} #worklog ➕ {date}`. Add `📅 {date}` after the `➕` date only when a due date is known. Tags and dates stay at the end of the line. In a backfill, a task gets the date of the entry that found it.
 
 ## Write the entry
 
 - Newest entry first. Change nothing else in the log. Never start an entry for the next workday.
 - One line per item: the link, then what has to happen or what happened, in one short sentence. Leave out history the link already shows.
-- A "Blocked" or "Needs you" item open since an earlier day ends with "Open since {MM-DD}", from its task's `➕` date.
+- A "Blocked" item open since an earlier day ends with "Open since {MM-DD}", from its task's `➕` date.
 - Leave out a status group with no items.
-- "Needs you" items are plain bullets, not checkboxes. The checkbox lives in the tasks note, so each task exists once in the vault.
+- "Needs you" holds only the query from the template, with the entry's date in both places. It shows the tasks open on that day and those ticked since, so an old entry keeps its list. Leave the callout out when no task matches.
+- When the tasks capability is missing, there is no tasks note. Write the "Needs you" items in the callout as `> - [ ]` lines, and read the boxes of the newest entry at the next run.
 - The project table lists every active project the user is assigned to, including those with no movement, with its health in a few words and its next step. In a backfill, the tracker gives today's status, so say that under the table.
 - Each conversation bullet is a link to its message or thread, with what was said or decided as the link text.
 - The demo names what to show and when it's ready. Leave it out when nothing fits.
@@ -85,7 +92,7 @@ Add it as the `#### Week` section of the Friday entry, or of the last workday wh
 
 Before you report:
 - Compare the log with your copy. Only the new entries differ.
-- Compare the tasks note with your copy. Only new and ticked tasks differ.
+- Compare the tasks note with your copy. Every line that was there still is, and only the tasks you changed on purpose differ.
 - Each PR and ticket link resolves, and its text matches the real title.
 - Each count in a group heading matches the items under it.
 
@@ -105,8 +112,16 @@ The entry:
 > [!danger] Blocked ({n})
 > - **{project}** {link}: {what it waits on}. Open since {MM-DD}.
 
-> [!todo] Needs you ({n})
-> - **{project}** {link}: {what to do}.
+> [!todo]+ Needs you
+> ```tasks
+> tags include #worklog
+> tags do not include #worklog/waiting
+> (created on or before {YYYY-MM-DD}) AND ((not done) OR (done on or after {YYYY-MM-DD}))
+> sort by status.type
+> sort by created
+> hide tags
+> hide backlink
+> ```
 
 > [!warning]- Waiting on others ({n})
 > - **{project}** {link}: {who or what it waits for}.
@@ -140,5 +155,5 @@ tags include #worklog
 sort by created
 ```
 
-- [ ] {what to do} {link} #worklog ➕ {YYYY-MM-DD}
+- [ ] **{project}** {link}: {what to do} #worklog ➕ {YYYY-MM-DD}
 ~~~
