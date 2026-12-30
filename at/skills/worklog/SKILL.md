@@ -49,9 +49,9 @@ Each item starts with its project in bold. A ticket's project in the tracker dec
 
 Each "Needs you" item is a plain Markdown checkbox, `- [ ]` or `- [x]`. Never add emoji or plugin fields to it.
 
-Before you write a new entry, go through the boxes of the entry before it. If today's entry is already there, start with its own boxes. In an old entry, a "Needs you" item without a checkbox counts as open. When you tick a box, tick every older copy of that item too.
-- The user ticked it, or finished or cancelled its task: it's done, even when its ticket or PR is still open. List it under Done in the new entry. Don't add it again unless something new happened since.
-- It's open but an entry lists it under Done: the user unticked it. This holds even when its task is closed. Carry it forward as open until they tick it.
+Before you write a new entry, go through the boxes of the entry before it. If today's entry is already there, start with its own boxes. In an old entry, a "Needs you" item without a checkbox counts as open. When you tick a box, tick every older copy of that item too. Use the first rule that fits:
+- It's open, but the newest entry that names it lists it under Done: the user unticked it. This holds even when its task is closed. Carry it forward as open.
+- The user ticked it, or finished or cancelled its task and no open task matches it: it's done, even when its ticket or PR is still open. List it under Done in the new entry. Don't add it again unless something new happened since.
 - It's open and its work is done: tick it where it is, and list it under Done in the new entry.
 - It's open and so is its work: leave the box as it is, and carry the item into the new entry, in the group it belongs to today.
 - You can't tell: carry it forward open, and add `[UNVERIFIED INFORMATION]` to its line.
@@ -62,7 +62,7 @@ Carry open "Blocked" and "Waiting on others" items forward the same way. Then ad
 
 The tasks capability holds the same to-dos as "Needs you". Without it, the checkboxes are the only list.
 
-1. Before you update the checkboxes, list the open tasks, and those closed since the date of the entry before. A task and a box are the same item when they have the same main link, or the same text when there is no link.
+1. Before you update the checkboxes, list the open tasks, and those closed since the date of the entry before. A task and a box are the same item when they have the same main link, or, with no link, the same words once you leave out Markdown, punctuation and "Open since".
 2. After you write the entry, complete the open task of each item that is done.
 3. Add a task for each open "Needs you" box that has no open task. Its text is `{project}: {ID and title}: {what to do} {url}`, on one line, with no Markdown.
 
