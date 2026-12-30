@@ -1,12 +1,12 @@
 ---
 name: worklog
-description: Write the user's daily work log from their tickets, PRs, commits, artifacts and chat, sorted by status, with the user's to-dos as checkboxes. Adds a weekly summary for leadership on Fridays. Use when the user or a scheduled prompt asks for a work log, a daily report or a weekly summary of their own work, or to backfill past days.
+description: Write the user's daily work log from their tickets, PRs, commits, artifacts and chat, sorted by status, with the user's to-dos as checkboxes and as tasks in their task list. Adds a weekly summary for leadership on Fridays. Use when the user or a scheduled prompt asks for a work log, a daily report or a weekly summary of their own work, or to backfill past days.
 argument-hint: "[YYYY-MM-DD | YYYY-MM-DD..YYYY-MM-DD] [--log <file>]  (default: the last 24 hours)"
 model: inherit
 ---
 Input: $ARGUMENTS
 
-Write one entry per day into the user's log file, and keep the user's to-dos in it as checkboxes. This skill reads other systems and writes only the log and its settings. Never change a ticket, comment on anything or send a message.
+Write one entry per day into the user's log file, and keep the user's to-dos in it as checkboxes. This skill reads other systems and writes only the log, its settings and the user's own task list. Never change a ticket, comment on anything or send a message.
 
 Each capability below is in `rules/environment.md`. When one is missing, skip that source and name it in the report.
 
@@ -49,14 +49,24 @@ Each item starts with its project in bold. A ticket's project in the tracker dec
 
 Each "Needs you" item is a plain Markdown checkbox, `- [ ]` or `- [x]`. Never add emoji or plugin fields to it.
 
-Before you write a new entry, go through the boxes of the entry before it. If today's entry is already there, start with its own boxes. In an old entry, a "Needs you" item without a checkbox counts as open.
-- The user ticked it: it's done, even when its ticket or PR is still open. List it under Done in the new entry. Don't add it again unless something new happened since.
-- It's open but an entry lists it under Done: the user unticked it. Carry it forward as open until they tick it.
+Before you write a new entry, go through the boxes of the entry before it. If today's entry is already there, start with its own boxes. In an old entry, a "Needs you" item without a checkbox counts as open. When you tick a box, tick every older copy of that item too. Use the first rule that fits:
+- It's open, but the newest entry that names it lists it under Done: the user unticked it. This holds even when its task is closed. Carry it forward as open.
+- The user ticked it, or finished or cancelled its task and no open task matches it: it's done, even when its ticket or PR is still open. List it under Done in the new entry. Don't add it again unless something new happened since.
 - It's open and its work is done: tick it where it is, and list it under Done in the new entry.
 - It's open and so is its work: leave the box as it is, and carry the item into the new entry, in the group it belongs to today.
 - You can't tell: carry it forward open, and add `[UNVERIFIED INFORMATION]` to its line.
 
 Carry open "Blocked" and "Waiting on others" items forward the same way. Then add a box for each new "Needs you" item. Two boxes in one entry never have the same main link. Never drop an open item silently. When you update today's entry, keep its ticked boxes.
+
+## Sync the task list
+
+The tasks capability holds the same to-dos as "Needs you". Without it, the checkboxes are the only list.
+
+1. Before you update the checkboxes, list the open tasks, and those closed since the date of the entry before. A task and a box are the same item when they have the same main link, or, with no link, the same words once you leave out Markdown, punctuation and "Open since".
+2. After you write the entry, complete the open task of each item that is done.
+3. Add a task for each open "Needs you" box that has no open task. Its text is `{project}: {ID and title}: {what to do} {url}`, on one line, with no Markdown.
+
+Change only tasks that match a box in the log. The user's other tasks are theirs. If a call fails, name the item in the report.
 
 ## Write the entry
 
@@ -82,11 +92,12 @@ Before you report:
 - Compare the log with your copy. Only the entries in the window and the boxes you ticked differ.
 - Every item the entry before left open is in the new entry, in one group.
 - Each PR and ticket link resolves, and its text matches the real title.
+- With a task list: list it again. Each open "Needs you" box has one open task, and no done item has one.
 - Each count in a group heading matches the items under it. For "Needs you", count the open boxes.
 
 ## Report
 
-At most 10 lines: the log path and the window, how many boxes you added and ticked, what needs the user today, the best demo candidate, and what you could not read or verify.
+At most 10 lines: the log path and the window, how many boxes and tasks you added and completed, what needs the user today, the best demo candidate, and what you could not read or verify.
 
 ## Template
 
