@@ -70,7 +70,7 @@ Change only tasks that match a box in the log. The user's other tasks are theirs
 
 ## Write the entry
 
-- Newest entry first. In older entries, change only the boxes you tick. Never start an entry for the next workday.
+- Newest entry first, below its week's summary when there is one. In older entries, change only the boxes you tick. Never start an entry for the next workday.
 - One line per item: the link, then what has to happen or what happened, in one short sentence. Leave out history the link already shows.
 - A "Blocked" or "Needs you" item open since an earlier day ends with "Open since {MM-DD}". Keep that date when you carry the item forward.
 - Leave out a status group with no items.
@@ -84,12 +84,12 @@ Change only tasks that match a box in the log. The user's other tasks are theirs
 
 ## Weekly summary
 
-Add it as the `#### Week` section of the Friday entry, or of the last workday when Friday is not worked. It covers Monday to that day, for leadership: one paragraph of 3 to 5 sentences, then bullets for the most impactful work. Say what each result means for the company or its engineers, not how it was built. Do not present open work as shipped.
+Write it on Friday, or on the last workday when Friday is not worked. It is its own `### Week of {Monday's date}` section, directly above the newest entry of that week, never inside a day's entry. If the week already has one, update it. It covers Monday to that day, for leadership: one paragraph of 3 to 5 sentences, then bullets for the most impactful work. Say what each result means for the company or its engineers, not how it was built. Do not present open work as shipped.
 
 ## Check
 
 Before you report:
-- Compare the log with your copy. Only the entries in the window and the boxes you ticked differ.
+- Compare the log with your copy. Only the entries in the window, their week's summary and the boxes you ticked differ.
 - Every item the entry before left open is in the new entry, in one group.
 - Each PR and ticket link resolves, and its text matches the real title.
 - With a task list: list it again. Each open "Needs you" box has one open task, and no done item has one.
@@ -100,6 +100,15 @@ Before you report:
 At most 10 lines: the log path and the window, how many boxes and tasks you added and completed, what needs the user today, the best demo candidate, and what you could not read or verify.
 
 ## Template
+
+The weekly summary:
+
+~~~markdown
+### Week of {YYYY-MM-DD}
+{3 to 5 sentences, then bullets}
+~~~
+
+The entry:
 
 ~~~markdown
 ### {Ddd YYYY-MM-DD}
@@ -128,7 +137,4 @@ At most 10 lines: the log path and the window, how many boxes and tasks you adde
 
 #### Demo
 - {link}: {what to show}. {when it's ready}
-
-#### Week
-{Fridays only: 3 to 5 sentences, then bullets}
 ~~~
