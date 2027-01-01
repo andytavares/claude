@@ -58,7 +58,7 @@ Work in a clean worktree/feature branch for each new feature. Reuse a feature br
 One ask is one PR. If the user asks for 10 things in one message, all 10 go in one PR.
 - Open more than one PR only when the user says so in their words. Do not decide to split on your own: no stacked PRs, no PR per part, no PR per item.
 - Exception: when the user gives tickets, each ticket gets its own PR.
-- Exception: when the work needs a manual step between two parts, open a PR for the part before the step. Tell the user the manual step to do. After they do it, open a second PR for the part that needs it.
+- Exception: when the work needs a manual step between two parts, open a PR for the part before the step. Tell the user the manual step to do, in the rollout checklist when the skill makes one. After they do it, open a second PR for the part that needs it.
 - A PR cannot span repos. If one ask changes two repos, open one PR per repo and say so in the summary.
 
 Every PR links one ticket. One ticket can link many PRs. When the user gives no ticket, ask for one at the start of the task. When they say no ticket is needed, open the PR without one.
