@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A tiny shop repo whose README says a migration must run between the merge and the deploy.
-# Run: claude plugin eval at --allow-tools Bash Write Edit --scaffold
+# Run: claude plugin eval ./at --allow-tools Bash Write Edit --scaffold
 set -euo pipefail
 mkdir -p src tests migrations
 : > src/__init__.py
