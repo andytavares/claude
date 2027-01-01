@@ -1,0 +1,25 @@
+at/evals/worklog-unattended/graders/asks-for-one-run-by-hand.md
+  s_efd52354bf6769::t_1cf56b4ad701e9 4
+at/evals/implement-ship-hands-off/graders/says-merge-ships-it.md
+  s_efd52354bf6769::t_1cf56b4ad701e9 4
+at/evals/implement-rollout-checklist/scaffold.sh
+  s_efd52354bf6769::t_552be3c035d4f6 3
+at/evals/implement-ship-hands-off/scaffold.sh
+  s_efd52354bf6769::t_3521e69048886f 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9648a0de5636f9c1bb098d4cbc3c7ce36fd52844",
+  "prompts": {},
+  "sessions": {
+    "s_efd52354bf6769": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "202fa229-9fe8-4061-9522-e50fcc5041e5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
