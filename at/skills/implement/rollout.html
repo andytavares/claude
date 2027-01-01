@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Rollout: TICKET OR REPO, FEATURE</title>
+<title>Rollout: FILL_IN ticket key or repo name, feature</title>
 <meta name="claude:search" content="Rollout checklist that takes one change to production. Lists each step in order with its commands, a saved tick box and a copyable prompt for steps an agent can do. Also called a release checklist or runbook.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -47,25 +47,25 @@ summary { cursor: pointer; color: var(--accent); margin-bottom: 8px; }
   <ol id="steps"></ol>
 </main>
 
-<!-- The only part to fill, with <title>. Write each < as \u003c. "who" is "you" or "agent"; only an agent step has "prompt".
+<!-- The only part to fill, with <title>. Replace every FILL_IN. Write each < as \u003c. "who" is "you" or "agent"; only an agent step has "prompt".
      "ticket" is null when there is none. "url" is this page's own URL, known after the first publish. -->
 <script type="application/json" id="rollout">
 {
   "url": "",
-  "ask": "",
-  "ticket": { "label": "KEY: title", "url": "https://" },
-  "repo": "owner/name",
-  "prs": [{ "label": "#1: title", "url": "https://" }],
+  "ask": "FILL_IN the user's own words",
+  "ticket": { "label": "FILL_IN key: title", "url": "https://" },
+  "repo": "FILL_IN owner/name",
+  "prs": [{ "label": "FILL_IN #1: title", "url": "https://" }],
   "steps": [
     {
-      "id": "kebab-case-name",
-      "title": "What this step does",
+      "id": "FILL_IN-kebab-case-name",
+      "title": "FILL_IN what this step does",
       "who": "agent",
-      "where": "/absolute/folder",
-      "commands": ["command"],
-      "expect": "What the output shows when it worked.",
-      "ifNot": "What to do when it shows something else.",
-      "prompt": "The whole brief for an agent that knows nothing about this work."
+      "where": "FILL_IN /absolute/folder",
+      "commands": ["FILL_IN command"],
+      "expect": "FILL_IN what the output shows when it worked.",
+      "ifNot": "FILL_IN what to do when it shows something else.",
+      "prompt": "FILL_IN the whole brief for an agent that knows nothing about this work."
     }
   ]
 }

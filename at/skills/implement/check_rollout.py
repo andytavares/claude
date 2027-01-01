@@ -14,7 +14,10 @@ from pathlib import Path
 DATA_BLOCK = re.compile(
     r'<script type="application/json" id="rollout">(.*?)</script>', re.DOTALL
 )
-BLANK = re.compile(r"<[A-Za-z][\w -]*>")
+TITLE = re.compile(r"<title>(.*?)</title>")
+TEMPLATE_TEXT = re.compile(r'FILL_IN[^"]*')
+# The lookarounds let shell redirections through: <<EOF > file, <in.sql >log, <in.sql 2>/dev/null.
+BLANK = re.compile(r"(?<!<)<[A-Za-z][^<>]*(?<!\s)(?<!\s\d)>(?!\w)")
 
 
 def step_problems(step):
@@ -30,6 +33,7 @@ def step_problems(step):
 
 def rollout_problems(rollout):
     found = [] if rollout["ask"].strip() else ["the ask is missing"]
+    found += [] if rollout["steps"] else ["the steps are missing"]
     ids = Counter(step["id"] for step in rollout["steps"])
     found += [f"{name}: two steps have this id" for name, n in ids.items() if n > 1]
     for step in rollout["steps"]:
@@ -39,7 +43,9 @@ def rollout_problems(rollout):
 
 def main():
     page = Path(sys.argv[1]).read_text()
-    found = rollout_problems(json.loads(DATA_BLOCK.search(page).group(1)))
+    title, data = TITLE.search(page).group(1), DATA_BLOCK.search(page).group(1)
+    found = [f"fill in: {text}" for text in TEMPLATE_TEXT.findall(f'{title}"{data}')]
+    found += rollout_problems(json.loads(data))
     for line in found:
         print(line)
     return 1 if found else 0

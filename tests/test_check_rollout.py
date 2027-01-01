@@ -38,11 +38,13 @@ def rollout(**changes):
     }
 
 
-def check(tmp_path, data):
+def check(tmp_path, data, title="Rollout: shop, fast orders page"):
     """Fill the real template with this data, and check the page."""
     block = json.dumps(data).replace("<", "\\u003c")
-    template = (SKILL / "rollout.html").read_text()
-    return check_page(tmp_path, DATA_BLOCK.sub(lambda m: m[1] + block + m[2], template))
+    page = (SKILL / "rollout.html").read_text()
+    page = DATA_BLOCK.sub(lambda m: m[1] + block + m[2], page)
+    page = re.sub("<title>.*</title>", f"<title>{title}</title>", page)
+    return check_page(tmp_path, page)
 
 
 def check_page(tmp_path, html):
@@ -72,6 +74,8 @@ def test_a_complete_page_passes(tmp_path):
             {"steps": [step(commands=["git fetch", "gh pr merge <pr-number>"])]},
             "migrate: fill in <pr-number>",
         ),
+        ({"steps": []}, "the steps are missing"),
+        ({"repo": "FILL_IN owner/name"}, "fill in: FILL_IN owner/name"),
         ({"steps": [step(who="agent")]}, "migrate: an agent step needs a prompt"),
     ],
 )
@@ -80,7 +84,27 @@ def test_a_fault_is_named(tmp_path, changes, message):
     assert (done.returncode, done.stdout) == (1, message + "\n")
 
 
-def test_the_unfilled_template_fails(tmp_path):
-    done = check_page(tmp_path, (SKILL / "rollout.html").read_text())
-    assert done.returncode == 1
-    assert "the ask is missing" in done.stdout
+def test_an_unfilled_title_is_named(tmp_path):
+    done = check(tmp_path, rollout(), title="Rollout: FILL_IN ticket key")
+    assert (done.returncode, done.stdout) == (1, "fill in: FILL_IN ticket key\n")
+
+
+@pytest.mark.parametrize(
+    "blank", ["<PR #>", "<number|url>", "<host.name>", "<your-org/repo>"]
+)
+def test_a_blank_in_a_command_is_named(tmp_path, blank):
+    done = check(tmp_path, rollout(steps=[step(commands=[f"open https://{blank}/"])]))
+    assert (done.returncode, done.stdout) == (1, f"migrate: fill in {blank}\n")
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "cat <<EOF > config.yml",
+        "mysql shop <dump.sql >log",
+        "mysql shop <dump.sql 2>/dev/null",
+    ],
+)
+def test_a_shell_redirection_is_not_a_blank(tmp_path, command):
+    done = check(tmp_path, rollout(steps=[step(commands=[command])]))
+    assert (done.returncode, done.stdout) == (0, "")

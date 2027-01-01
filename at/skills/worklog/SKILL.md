@@ -20,7 +20,7 @@ leave_out = []        # sources not to read: tracker, code host, artifacts, chat
 personal_repos = []   # owner/name, or owner/* for all of an owner's repos
 ```
 
-- The file exists: use it. With `--log <file>`, change `log` in it first.
+- The file exists: use it. With `--log <file>`, change `log` in it first, and commit it.
 - It doesn't exist: run the setup below, then continue with the entry the user asked for.
 - It doesn't exist and the run is unattended, such as from a scheduled prompt: never start the setup. With `--log`, write to that file from every source that answers, save no settings, and say in the report that the setup is still needed. Without `--log`, stop and ask the user to run `/at:worklog` once by hand.
 

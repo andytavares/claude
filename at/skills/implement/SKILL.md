@@ -52,14 +52,14 @@ Commit anything Prove changed, then open a draft PR through the code host (`rule
 
 ## Rollout
 
+If the ask names a rollout checklist, this work is one of its steps. Update that checklist with the new PR, even when none of the cases below is true. Keep the id of each step, because the saved ticks use it. Otherwise decide whether to make one.
+
 Make a rollout checklist when merging this PR does not put the work in production by itself. That is when at least one of these is true:
 - More than one PR has to merge, in this repo or another, including a PR that can't be opened yet.
 - Someone has to run, click or set something before or after the merge, such as a migration, a secret, a flag or an install. A step that every release of the repo needs counts too.
 - Two things have to happen in a fixed order.
 
 Look for these in the plan, the consumers from Prove, the repo's README and deploy docs, and its CI config. If none is true, make no checklist, and put this line in the report: No rollout steps: merging the PR ships it.
-
-If the ask names a rollout checklist URL, this work is one of its steps. Update that page instead of making a new one, and keep the id of each step, because the saved ticks use it.
 
 1. List every step from the merge to production, in the order they must happen. The merge is a step.
    - Each command is exact and ready to paste. When a value is known only later, give the command that finds it.
@@ -69,7 +69,7 @@ If the ask names a rollout checklist URL, this work is one of its steps. Update 
    - Never put a secret on the page. Say where it is kept.
 2. Copy `${CLAUDE_SKILL_DIR}/rollout.html` to a temporary directory. Fill in its `<title>` and its data block, and change nothing else. The title is `Rollout: {ticket key, or the repo's name}, {feature}`. `ask` is the user's own words, shortened if long.
 3. Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/run.sh" "${CLAUDE_SKILL_DIR}/check_rollout.py" <page>`. Fix each line it prints, and run it again until it exits 0.
-4. Publish the page with icon `checklist`, through the publish and saved page state capabilities in `rules/environment.md`. The page already has its design. Then put its URL in `url` and publish again, so the agent prompts name it. With only the publish fallback, write the same fields as Markdown, one checkbox per step.
+4. Publish the page with icon `checklist`, through the publish and saved page state capabilities in `rules/environment.md`. The page already has its design. Then put its URL in `url` and publish again, so the agent prompts name it. With only the publish fallback, write the same fields as Markdown, one checkbox per step. End each agent prompt with the file's path and the box to tick.
 
 The checklist is the only list of these steps: do not record them in another tool too. It is private to the user, so its URL goes in the report and not in the PR.
 
