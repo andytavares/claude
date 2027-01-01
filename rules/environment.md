@@ -16,7 +16,7 @@ Use what the user's environment has. Never assume that a tool, plugin, skill or 
 | Run and capture the app | The `run` skill and a connected browser tool (such as Playwright) | Start it as the repo's docs say. If you cannot capture it, write "not captured" and why. |
 | Chat | A connected chat tool (MCP), such as Slack | Leave chat out and say so. |
 | Calendar | A connected calendar tool (MCP), such as Google Calendar | Leave meetings out and say so. |
-| Tasks | Terminator's Vault, through the `run_extension_command` tool of its MCP server, or `termctl extension-command run`. The commands are `terminator.task-vault.command.task-vault:` plus `add-task` (`{ text }`), `list-tasks` (`{ closedSince: "YYYY-MM-DD" }`, or `{}` with no date) and `complete-task` (`{ taskId }`). | Keep the items as a checklist in the skill's output file, and say so. |
+| Tasks | Terminator's Vault, through its CLI: `termctl vault-task` with `list`, `get`, `create`, `edit`, `complete` or `reopen`. Add `--json` to read the answer, and `--help` for the flags. Without `termctl`, the same tools are on its MCP server: `list_vault_tasks`, `create_vault_task` and so on. An older Terminator has neither. There, use `termctl extension-command run` with `terminator.task-vault.command.task-vault:` plus `add-task`, `list-tasks` or `complete-task`; it can't edit or reopen, so add a new task instead of reopening one. | Keep the items as a checklist in the skill's output file, and say so. |
 | List artifacts | A connected artifacts tool (MCP), such as `claude-artifacts` | Leave artifacts out and say so. |
 
 ## Ship mode

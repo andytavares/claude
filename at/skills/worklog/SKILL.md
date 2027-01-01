@@ -64,9 +64,12 @@ The tasks capability holds the same to-dos as "Needs you". Without it, the check
 
 1. Before you update the checkboxes, list the open tasks, and those closed since the date of the entry before. A task and a box are the same item when they have the same main link, or, with no link, the same words once you leave out Markdown, punctuation and "Open since".
 2. After you write the entry, complete the open task of each item that is done.
-3. Add a task for each open "Needs you" box that has no open task. Its text is `{project}: {ID and title}: {what to do} {url}`, on one line, with no Markdown.
+3. Give each open "Needs you" box one open task. Its text is `{project}: {ID and title}: {what to do} {url}`, on one line, with no Markdown.
+   - It has an open task: when what to do changed, edit that task's text. Leave its other fields as they are.
+   - It has only closed tasks: the checkbox rules above already decided that the item is open, so reopen the newest one. Then edit its text if what to do changed.
+   - It has no task: create one for today.
 
-Change only tasks that match a box in the log. The user's other tasks are theirs. If a call fails, name the item in the report.
+Read the id of each task from the list, never from the log. Never move, cancel or delete a task. Change only tasks that match a box in the log. The user's other tasks are theirs. If a call fails, name the item in the report.
 
 ## Write the entry
 
