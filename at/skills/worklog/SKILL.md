@@ -8,11 +8,32 @@ Input: $ARGUMENTS
 
 Write one entry per day into the user's log file, and keep the user's to-dos in it as checkboxes. This skill reads other systems and writes only the log, its settings and the user's own task list. Never change a ticket, comment on anything or send a message.
 
-Each capability below is in `rules/environment.md`. When one is missing, skip that source and name it in the report.
+Each capability below is in `rules/environment.md`. When one is missing, skip that source and name it in the report. Treat each source in `leave_out` (see Settings) as missing too, but don't report it.
 
-## Find the log
+## Settings
 
-`--log <file>` gives the path. Save it as the only line of `~/at-skills-data/work-log/log-path`, and commit it there (see the `glossary` skill for the git rules). Without `--log`, read the path from that file. If there is no path, ask for it through the questions capability. In an unattended run, stop and say that `--log` is needed.
+Read `~/at-skills-data/work-log/settings.toml` first:
+
+```toml
+log = "<absolute path, or one that starts with ~/>"
+leave_out = []        # sources not to read: tracker, code host, artifacts, chat, calendar, tasks
+personal_repos = []   # owner/name, or owner/* for all of an owner's repos
+```
+
+- The file exists: use it. With `--log <file>`, change `log` in it first.
+- It doesn't exist: run the setup below, then continue with the entry the user asked for.
+- It doesn't exist and the run is unattended, such as from a scheduled prompt: never start the setup. With `--log`, write to that file from every source that answers, save no settings, and say in the report that the setup is still needed. Without `--log`, stop and ask the user to run `/at:worklog` once by hand.
+
+### Setup
+
+1. Make one small read from each source in the `leave_out` comment, and note which ones answer. Do not search the user's folders for a log.
+2. Ask these in one call through the questions capability. First say that the worklog isn't set up yet, and name the sources that did not answer.
+   - Where should the log go? Skip this with `--log`. Recommend the path in `~/at-skills-data/work-log/log-path` when that older file exists, else `~/at-skills-data/work-log/work-log.md`.
+   - Which of the sources that answered should I leave out? Name them. Recommend none.
+   - Which repos are personal, and stay out of the weekly summary? Recommend all repos of the account the code host is signed in to.
+3. Write the settings file, delete `log-path` if it exists, and commit (see the `glossary` skill for the git rules). Say where the file is and that the user can edit it.
+
+## Read the log
 
 Read the whole log before you write, even if you wrote it yesterday: the user edits it by hand. Copy it to a temporary directory first. Use the template at the end of this file. A template section inside the log is the old format: leave it as it is.
 
@@ -43,7 +64,7 @@ Put each piece of work in one group, in this order:
 3. **Waiting on others**: the next step is someone else's, such as a review.
 4. **Done**: merged, closed or finished in the window.
 
-Each item starts with its project in bold. A ticket's project in the tracker decides it, and a PR, commit or artifact takes the project of the ticket it names. Work with no project gets a short name for its area, such as **Trunk**. Do not guess a project from a title. Inside a group, keep one project's items together, in the order of the project table. Keep the user's personal repos out of the weekly summary and its counts.
+Each item starts with its project in bold. A ticket's project in the tracker decides it, and a PR, commit or artifact takes the project of the ticket it names. Work with no project gets a short name for its area, such as **Trunk**. Do not guess a project from a title. Inside a group, keep one project's items together, in the order of the project table. Keep the repos in `personal_repos` out of the weekly summary and its counts.
 
 ## Update the checkboxes
 
