@@ -1,0 +1,40 @@
+at/evals/implement-rollout-checklist/graders/checks-the-page.md
+  s_efd52354bf6769::t_593356bf175cce 1-6
+at/evals/implement-ship-hands-off/graders/says-merge-ships-it.md
+  s_efd52354bf6769::t_593356bf175cce 1-5
+rules/environment.md
+  s_efd52354bf6769::t_cedcda82a540bb 13-14
+global/CLAUDE.md
+  s_efd52354bf6769::t_cedcda82a540bb 61
+at/evals/implement-rollout-checklist/graders/names-the-checklist.md
+  s_efd52354bf6769::t_593356bf175cce 1-6
+at/evals/implement-ship-hands-off/graders/no-rollout-checklist.md
+  s_efd52354bf6769::t_593356bf175cce 1-7
+at/evals/implement-rollout-checklist/scaffold.sh
+  s_efd52354bf6769::t_593356bf175cce 1-27
+at/evals/implement-rollout-checklist/case.yaml
+  s_efd52354bf6769::t_593356bf175cce 1-4
+at/skills/implement/SKILL.md
+  s_efd52354bf6769::t_593356bf175cce 72
+  s_efd52354bf6769::t_cedcda82a540bb 53-71,73-78
+at/evals/implement-rollout-checklist/prompt.md
+  s_efd52354bf6769::t_593356bf175cce 1-10
+at/evals/implement-rollout-checklist/graders/steps-in-order.md
+  s_efd52354bf6769::t_593356bf175cce 1-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6cf008c0c138c685820ffd5cfce5181078d2f28a",
+  "prompts": {},
+  "sessions": {
+    "s_efd52354bf6769": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "202fa229-9fe8-4061-9522-e50fcc5041e5",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
