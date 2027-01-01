@@ -1,0 +1,23 @@
+at/.claude-plugin/plugin.json
+  s_def0f6d2a1e576::t_576f8a705733b3 3
+at/skills/worklog/SKILL.md
+  s_def0f6d2a1e576::t_299de4d369702e 67-70,72
+rules/environment.md
+  s_def0f6d2a1e576::t_6e01d0d46a7eb5 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2cba9be193d3d65496dfa8d39fc785b197d70b4",
+  "prompts": {},
+  "sessions": {
+    "s_def0f6d2a1e576": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4cbcb2-871c-47d3-97d5-d46f5048632b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Andrew <andrew.tavaes87@gmail.com>"
+    }
+  }
+}
